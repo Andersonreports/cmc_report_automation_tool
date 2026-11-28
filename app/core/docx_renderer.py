@@ -2675,20 +2675,22 @@ def _tidy_classification_table(doc, tight: bool = False):
             trpr.append(height)
         for cell in row.cells:
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+    n_rows = len(table.rows)
     for idx, row in enumerate(table.rows):
         trpr = row._tr.get_or_add_trPr()
         if trpr.find(qn("w:cantSplit")) is None:
             trpr.append(OxmlElement("w:cantSplit"))
-        # No row splits, and the heading row stays with the first row (and
-        # repeats if the table runs onto the next page), but the table may break
-        # between rows: a line added above it in Word then moves one row on, not
-        # the whole table, leaving no big gap / near-empty page.
+        # The table is never split across pages: no row splits, and keepNext
+        # on every row but the last keeps the rows (and, through the intro's
+        # keepNext, 'Genetic test results are reported ...') together, so the
+        # block moves to the next page whole. The heading row still repeats
+        # if a table taller than a page ever has to break.
         if idx == 0 and trpr.find(qn("w:tblHeader")) is None:
             trpr.append(OxmlElement("w:tblHeader"))
         for tc in row._tr.iter(qn("w:tc")):
             for p in tc.iterchildren(qn("w:p")):
                 ppr = p.find(qn("w:pPr"))
-                if idx > 0:
+                if idx == n_rows - 1:
                     old_kn = ppr.find(qn("w:keepNext")) if ppr is not None else None
                     if old_kn is not None:
                         ppr.remove(old_kn)
