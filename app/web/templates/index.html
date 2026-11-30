@@ -2845,6 +2845,7 @@ const STATE_KEY = 'gra_form_state';
 function saveFormState() {
   try {
     const state = {
+      savedDate: new Date().toDateString(),
       templateKey: G.templateKey,
       mode: G.mode,
       formFields: {
@@ -2887,6 +2888,10 @@ async function restoreFormState() {
     const raw = localStorage.getItem(STATE_KEY);
     if (!raw) return false;
     const state = JSON.parse(raw);
+    if (state.savedDate && state.savedDate !== new Date().toDateString()) {
+      localStorage.removeItem(STATE_KEY);
+      return false;
+    }
     if (state.templateKey && state.templateKey !== G.templateKey) {
       await onTemplateChange(state.templateKey, true);
     }
