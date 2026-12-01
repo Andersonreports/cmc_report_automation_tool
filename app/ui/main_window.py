@@ -465,14 +465,12 @@ class DateField(QWidget):
         self.edit.setText(value)
 
 
-from app.config.clients import HOSPITAL_CHOICES
+from app.config.clients import CLINICIAN_CHOICES, HOSPITAL_CHOICES
 
 # Patient fields shown as dropdowns / date pickers instead of plain text.
 PATIENT_CHOICES = {
     "hospital": HOSPITAL_CHOICES,
-    "referring_clinician": ["Dr. Aaron Chapla",
-                            "Dr. Suceena Alexander, MD., DM., FRCP(Lon), FASN, PhD.",
-                            "Dr. N. Sheik Sulthan Alavudeen MD., DM.,"],
+    "referring_clinician": CLINICIAN_CHOICES,
     "specimen": ["DNA", "Peripheral Blood", "Amniotic fluid", "Product Of Conception", "CVS"],
 }
 OTHER_PLACEHOLDERS = {

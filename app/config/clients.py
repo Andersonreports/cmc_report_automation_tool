@@ -40,3 +40,12 @@ HOSPITAL_CHOICES = [
     "Christian Medical College - Nephrology",
     "Rajiv Gandhi Government General Hospital, MMC - Chennai",
 ] + CLIENTS_OVER_20
+
+CLINICIAN_CHOICES = [
+    "Dr. Aaron Chapla",
+    "Dr. Suceena Alexander, MD., DM., FRCP(Lon), FASN, PhD.",
+    "Dr. N. Sheik Sulthan Alavudeen MD., DM.,",
+    "Dr. M.S. Kalpana, MD., DCH.,",
+    "Dr. N. Ananthi Nagajothi, DCH., DNB (Paed)",
+    "Dr. S. Shiny, M.D (Paediatrics)",
+]

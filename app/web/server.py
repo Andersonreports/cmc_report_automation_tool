@@ -50,15 +50,11 @@ def _gzip_response(response):
     response.headers.add("Vary", "Accept-Encoding")
     return response
 
-from app.config.clients import HOSPITAL_CHOICES
+from app.config.clients import CLINICIAN_CHOICES, HOSPITAL_CHOICES
 
 PATIENT_CHOICES = {
     "hospital": HOSPITAL_CHOICES,
-    "referring_clinician": [
-        "Dr. Aaron Chapla",
-        "Dr. Suceena Alexander, MD., DM., FRCP(Lon), FASN, PhD.",
-        "Dr. N. Sheik Sulthan Alavudeen MD., DM.,",
-    ],
+    "referring_clinician": CLINICIAN_CHOICES,
     "specimen": ["DNA", "Peripheral Blood", "Amniotic fluid", "Product Of Conception", "CVS"],
 }
 DATE_FIELDS = {"collection_date", "received_date", "report_date"}
