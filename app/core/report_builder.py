@@ -28,6 +28,7 @@ import threading
 from pathlib import Path
 
 from .docx_renderer import page_break_texts, render_report, section_opening
+from .pdf_lock import pdfium_locked
 from .models import ReportData
 from .os_utils import find_soffice
 
@@ -58,6 +59,7 @@ def render_docx(data: ReportData, out_path: str, new_pages: tuple[str, ...] = ()
     return out_path
 
 
+@pdfium_locked
 def _page_layout(pdf_path: str) -> list[tuple[float, float, str]]:
     """Per page: (top, bottom) of its text as a share of the page height from the
     top, and its first line of text. The 'Page x of y' footer is left out."""
@@ -108,6 +110,7 @@ def _squash(text: str) -> str:
     return re.sub(r"[^0-9A-Za-z]+", "", text)
 
 
+@pdfium_locked
 def _stranded(pdf_path: str, openings: dict[str, str]) -> tuple[str, ...]:
     """The headings in `openings` ({heading: its first paragraph}) that the
     PDF shows at the foot of a page with fewer than MIN_LINES lines of that

@@ -51,6 +51,7 @@ def _gzip_response(response):
     return response
 
 from app.config.clients import CLINICIAN_CHOICES, HOSPITAL_CHOICES
+from app.core.pdf_lock import pdfium_locked
 
 PATIENT_CHOICES = {
     "hospital": HOSPITAL_CHOICES,
@@ -221,6 +222,7 @@ def _cache_preview_pdf(pdf: str) -> str:
     return token
 
 
+@pdfium_locked
 def _rasterize(pdf: str, width: int, max_pages: int | None = None) -> tuple[list[str], int]:
     """Each page as a base64 PNG `width` pixels wide. Table lines are thinner than a
     pixel at preview sizes and the cells' fill, painted after them, can cover them

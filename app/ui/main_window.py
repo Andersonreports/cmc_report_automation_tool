@@ -466,6 +466,7 @@ class DateField(QWidget):
 
 
 from app.config.clients import CLINICIAN_CHOICES, HOSPITAL_CHOICES
+from app.core.pdf_lock import pdfium_locked
 
 # Patient fields shown as dropdowns / date pickers instead of plain text.
 PATIENT_CHOICES = {
@@ -3307,6 +3308,7 @@ class MainWindow(QMainWindow):
         self._preview_snapshot = None       # retry on the next change
         self.preview_status.setText("Preview failed: " + tb.strip().splitlines()[-1])
 
+    @pdfium_locked
     def _redraw(self) -> int:
         """Draw each page at the screen's physical pixel density, so text is
         sharp on displays with Windows scaling above 100%."""
