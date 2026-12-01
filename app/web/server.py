@@ -50,12 +50,10 @@ def _gzip_response(response):
     response.headers.add("Vary", "Accept-Encoding")
     return response
 
+from app.config.clients import HOSPITAL_CHOICES
+
 PATIENT_CHOICES = {
-    "hospital": [
-        "Christian Medical College - Molecular Endocrinology",
-        "Christian Medical College - Nephrology",
-        "Rajiv Gandhi Government General Hospital, MMC - Chennai",
-    ],
+    "hospital": HOSPITAL_CHOICES,
     "referring_clinician": [
         "Dr. Aaron Chapla",
         "Dr. Suceena Alexander, MD., DM., FRCP(Lon), FASN, PhD.",
