@@ -164,13 +164,22 @@ function lookup_(spreadsheetId, gid, pinColumn, columns, pin, headerRow, last) {
 
 
 // The same over every tab of a spreadsheet: the first cell holding `pin`
-// (tabs left to right) that sits in a column headed `pinColumn` in row 1.
+// (tabs left to right) that sits in a column headed `pinColumn`. The header
+// row is found by scanning the first 10 rows (handles sheets where the header
+// is not in row 1, e.g. when section labels appear above the column names).
 function lookupAllTabs_(spreadsheetId, pinColumn, columns, pin) {
   var hits = pinFinder_(SpreadsheetApp.openById(spreadsheetId), pin).findAll();
   for (var i = 0; i < hits.length; i++) {
     var sheet = hits[i].getSheet();
     var lastCol = sheet.getLastColumn();
-    var header = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0].map(norm_);
+    var lastRow = sheet.getLastRow();
+    var headerRow = -1, header = [];
+    for (var r = 1; r <= Math.min(10, lastRow); r++) {
+      var row = sheet.getRange(r, 1, 1, lastCol).getDisplayValues()[0].map(norm_);
+      if (row.indexOf(norm_(pinColumn)) >= 0) { headerRow = r; header = row; break; }
+    }
+    if (headerRow < 0) continue;
+    if (hits[i].getRow() <= headerRow) continue;
     if (header[hits[i].getColumn() - 1] !== norm_(pinColumn)) continue;
     return pick_(header, sheet.getRange(hits[i].getRow(), 1, 1, lastCol)
                            .getDisplayValues()[0], columns);
@@ -204,7 +213,7 @@ function withinRateLimit_() {
 
 
 function norm_(text) {
-  return String(text || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return String(text || '').replace(/[_\s]+/g, ' ').trim().toLowerCase();
 }
 
 
