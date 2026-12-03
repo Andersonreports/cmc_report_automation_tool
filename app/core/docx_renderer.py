@@ -188,18 +188,50 @@ def _fill_history(doc, data: ReportData):
 
 
 def _gene_list_link(doc):
-    """The Methodology paragraph's 'Click here' hyperlink element."""
+    """The Methodology paragraph's 'Click here' hyperlink element.
+    Identified by its link text to avoid matching OMIM hyperlinks in patho templates."""
     for p in doc.element.body.iter(qn("w:p")):
-        link = p.find(qn("w:hyperlink"))
-        if link is not None and link.get(qn("r:id")):
-            return link
+        for link in p.findall(qn("w:hyperlink")):
+            if not link.get(qn("r:id")):
+                continue
+            link_text = "".join(t.text or "" for t in link.iter(qn("w:t")))
+            if link_text.strip().lower().startswith("click"):
+                return link
     raise TemplateError("Template is missing the gene list 'Click here' link")
 
 
 def _fill_gene_list_url(doc, data: ReportData):
     url = data.gene_list_url.strip()
+    try:
+        link = _gene_list_link(doc)
+    except TemplateError:
+        return
     if url:
-        doc.part.rels[_gene_list_link(doc).get(qn("r:id"))]._target = url
+        doc.part.rels[link.get(qn("r:id"))]._target = url
+        return
+    # No URL provided — remove "Gene list used in the assay Click here." entirely.
+    para = link.getparent()
+    children = list(para)
+    idx = children.index(link)
+    # Remove trailing runs that are just "." or whitespace after the hyperlink
+    for child in children[idx + 1:]:
+        if child.tag != qn("w:r"):
+            break
+        txt = "".join(t.text or "" for t in child.iter(qn("w:t"))).strip()
+        if txt in ("", "."):
+            para.remove(child)
+        else:
+            break
+    para.remove(link)
+    # Remove preceding empty-filler or "Gene list…" runs
+    for child in reversed(children[:idx]):
+        if child.tag != qn("w:r"):
+            break
+        txt = "".join(t.text or "" for t in child.iter(qn("w:t"))).strip()
+        if txt == "" or "gene list" in txt.lower():
+            para.remove(child)
+        else:
+            break
 
 
 def _normalize_hyperlink_colors(doc, hex_color: str = "0563C1"):
