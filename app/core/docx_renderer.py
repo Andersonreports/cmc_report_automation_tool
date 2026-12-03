@@ -2162,6 +2162,14 @@ def _space_result_notes(doc) -> None:
                     gone.getparent().remove(gone)
                 else:
                     break
+            # Keep with the Variant Interpretation heading that immediately follows so
+            # the notes and heading always paginate together — no gap at the top of the
+            # new page when the heading is pushed there by the keepWithNext chain.
+            if (nxt is not None and nxt.tag == qn("w:p")
+                    and _text(nxt).strip().lower().startswith("variant interpretation")):
+                pf.keep_with_next = True
+        elif t.lower().startswith("variant interpretation"):
+            pf.space_before = Pt(0)     # template [25] in patho has before=120; zero it
 
 
 def _align_result_notes(doc) -> None:
