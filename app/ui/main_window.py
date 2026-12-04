@@ -499,6 +499,14 @@ def class_colors(label: str) -> tuple[str, str, str] | None:
     return None
 
 
+def _is_nan_cov(s: str) -> bool:
+    try:
+        float(s)
+        return False
+    except (ValueError, TypeError):
+        return True
+
+
 class GenePanelEdit(QPlainTextEdit):
     """Gene panel box: a paste is tidied as on the web app - one entry per gene
     (no repeats, trailing dots dropped), sorted A-Z, comma-separated."""
@@ -583,6 +591,14 @@ class GeneTableEditor(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.itemChanged.connect(lambda *_: self._changed())
         lay.addWidget(self.table, 1)
+        self._low_cov_label = QLabel()
+        self._low_cov_label.setWordWrap(True)
+        self._low_cov_label.setStyleSheet(
+            "QLabel { background:#fff7e6; border:1px solid #f59e0b; border-radius:4px; "
+            "padding:6px 10px; color:#78350f; font-size:12px; }"
+        )
+        self._low_cov_label.hide()
+        lay.addWidget(self._low_cov_label)
 
     def genes(self) -> list[tuple[str, str]]:
         out = []
@@ -635,7 +651,16 @@ class GeneTableEditor(QWidget):
         self._changed()
 
     def _changed(self):
-        self.count.setText(f"{len(self.genes())} genes")
+        all_genes = self.genes()
+        self.count.setText(f"{len(all_genes)} genes")
+        low = [(g, c) for g, c in all_genes
+               if c and not _is_nan_cov(c) and float(c) < 90]
+        if low:
+            names = ", ".join(f"{g} ({c}%)" for g, c in low)
+            self._low_cov_label.setText(f"⚠ Genes with <90% coverage: {names}")
+            self._low_cov_label.show()
+        else:
+            self._low_cov_label.hide()
         self.changed.emit()
 
     def paste(self):
