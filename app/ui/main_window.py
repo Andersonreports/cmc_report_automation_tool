@@ -499,12 +499,18 @@ def class_colors(label: str) -> tuple[str, str, str] | None:
     return None
 
 
-def _is_nan_cov(s: str) -> bool:
+def _cov_value(s: str) -> float | None:
+    """A coverage cell as a number ('95.5' or '95.5%'), None if it is not one."""
     try:
-        float(s)
-        return False
+        return float(str(s).strip().rstrip("%"))
     except (ValueError, TypeError):
-        return True
+        return None
+
+
+LOW_COV_STYLE = ("QLabel { background:#fff7e6; border:1px solid #f59e0b; border-radius:4px; "
+                 "padding:6px 10px; color:#78350f; font-size:12px; }")
+OK_COV_STYLE = ("QLabel { background:#ecfdf3; border:1px solid #22c55e; border-radius:4px; "
+                "padding:6px 10px; color:#15803d; font-size:12px; font-weight:bold; }")
 
 
 class GenePanelEdit(QPlainTextEdit):
@@ -590,15 +596,13 @@ class GeneTableEditor(QWidget):
         self.table.horizontalHeader().resizeSection(2, 36)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.itemChanged.connect(lambda *_: self._changed())
-        lay.addWidget(self.table, 1)
+        # Genes under 90% coverage, above the table so they show without scrolling
         self._low_cov_label = QLabel()
         self._low_cov_label.setWordWrap(True)
-        self._low_cov_label.setStyleSheet(
-            "QLabel { background:#fff7e6; border:1px solid #f59e0b; border-radius:4px; "
-            "padding:6px 10px; color:#78350f; font-size:12px; }"
-        )
+        self._low_cov_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self._low_cov_label.hide()
         lay.addWidget(self._low_cov_label)
+        lay.addWidget(self.table, 1)
 
     def genes(self) -> list[tuple[str, str]]:
         out = []
@@ -653,14 +657,22 @@ class GeneTableEditor(QWidget):
     def _changed(self):
         all_genes = self.genes()
         self.count.setText(f"{len(all_genes)} genes")
-        low = [(g, c) for g, c in all_genes
-               if c and not _is_nan_cov(c) and float(c) < 90]
-        if low:
-            names = ", ".join(f"{g} ({c}%)" for g, c in low)
-            self._low_cov_label.setText(f"⚠ Genes with <90% coverage: {names}")
-            self._low_cov_label.show()
+        low = [(g, v) for g, c in all_genes
+               if (v := _cov_value(c)) is not None and v < 90]
+        label = self._low_cov_label
+        if not all_genes:
+            label.hide()
+        elif low:
+            names = ", ".join(f"{g} ({round(v, 2):g}%)" for g, v in low)
+            n = len(all_genes)
+            label.setStyleSheet(LOW_COV_STYLE)
+            label.setText(f"⚠ {len(low)} of {n} gene{'s' if n != 1 else ''} "
+                          f"with <90% coverage: {names}")
+            label.show()
         else:
-            self._low_cov_label.hide()
+            label.setStyleSheet(OK_COV_STYLE)
+            label.setText("✓ All genes ≥90% coverage")
+            label.show()
         self.changed.emit()
 
     def paste(self):
