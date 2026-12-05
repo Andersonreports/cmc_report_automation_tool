@@ -26,6 +26,7 @@ from ..core.models import PatientInfo, ReportData, today_str
 from ..core.report_builder import build_report, docx_to_pdf, render_docx
 
 app = Flask(__name__, template_folder="templates")
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 
 
 @app.after_request
@@ -67,7 +68,9 @@ def _deferred_rmtree(path: str, delay: int = 60) -> None:
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    resp = app.make_response(render_template("index.html"))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/api/init")
@@ -695,5 +698,11 @@ def api_variant_defaults():
     })
 
 
-def run(host="0.0.0.0", port=5000, debug=False):
-    app.run(host=host, port=port, debug=debug, threaded=True)
+def run(host="0.0.0.0", port=5000, debug=False, use_reloader=False):
+    extra_files = []
+    if use_reloader:
+        import glob as _glob
+        base = os.path.dirname(__file__)
+        extra_files = _glob.glob(os.path.join(base, "templates", "**", "*.html"), recursive=True)
+    app.run(host=host, port=port, debug=debug, threaded=True,
+            use_reloader=use_reloader, extra_files=extra_files or None)

@@ -127,6 +127,7 @@ TEMPLATES: dict[str, TemplateConfig] = {
         referring_clinician="Dr. Aaron Chapla",
         patient_id_client="CHRISTIAN MEDICAL COLLEGE - MOLECULAR ENDOCRINOLOGY",
         patient_id_prefix="MEL",
+        inheritance_line=True,
         # Ticked variants: the CMC pathogenic layout (variant list + Variant Interpretation).
         with_variants=(("docx_file", "whole_exome_patho.docx"), ("variants", True),
                        ("pathogenic", True),
