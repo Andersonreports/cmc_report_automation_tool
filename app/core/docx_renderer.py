@@ -522,8 +522,15 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
     """Insert Sanger and/or Parental notes immediately before the first
     '*Genetic test results' footnote. Sanger goes first, Parental second.
     A blank note is skipped."""
+    def _with_hash(text: str) -> str:
+        return text if text.startswith("#") else "#" + text
+
     sanger = data.sanger_note.strip()
     parental = data.parental_note.strip()
+    if sanger:
+        sanger = _with_hash(sanger)
+    if parental:
+        parental = _with_hash(parental)
     if not sanger and not parental:
         return
     target = None
