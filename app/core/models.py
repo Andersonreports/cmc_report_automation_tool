@@ -57,6 +57,7 @@ class ReportData:
     sanger_note_color: str = "red"      # "red" or "black"
     parental_note: str = ""             # note inserted after sanger_note when any variant is AD; blank = omit
     parental_note_color: str = "black"  # "red" or "black"
+    extra_notes: list = field(default_factory=list)   # [{text, color}] user-picked from recommendations list
     options: dict = field(default_factory=dict)   # an options template's choices (config OPTIONS)
     # Maternal cell contamination table (POC / Amniotic Fluid reports, core.mcc):
     # rows of [No, Marker, Maternal genotype, Fetal genotype, Shared alleles, % MCC,

@@ -494,8 +494,15 @@ def _make_note_para(text: str, color: str = "black") -> "OxmlElement":
     spacing = OxmlElement("w:spacing")
     spacing.set(qn("w:before"), "0")
     spacing.set(qn("w:after"), "0")
+    # Explicitly clear any paragraph border inherited from the Normal style
+    pBdr = OxmlElement("w:pBdr")
+    for side in ("top", "left", "bottom", "right"):
+        el = OxmlElement(f"w:{side}")
+        el.set(qn("w:val"), "none")
+        pBdr.append(el)
     ppr.append(style_el)
     ppr.append(spacing)
+    ppr.append(pBdr)
     note_p.append(ppr)
 
     def _run(txt: str) -> "OxmlElement":
@@ -547,15 +554,24 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
             break
     if target is None:
         return
+    extra = [n for n in (getattr(data, "extra_notes", None) or [])
+             if (n.get("text") if isinstance(n, dict) else n)]
+
     # addprevious inserts immediately before target each time.
-    # Inserting sanger, then blank, then parental gives:
-    #   sanger → blank → parental → footnote
+    # Final order: sanger → blank → parental → extra[0] → extra[1] → … → footnote
     if sanger:
         target.addprevious(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
-    if sanger and parental:
+    if sanger and (parental or extra):
         target.addprevious(_make_empty_para())
     if parental:
         target.addprevious(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
+    for item in extra:
+        if isinstance(item, dict):
+            txt, col = str(item.get("text", "")).strip(), str(item.get("color", "black")).strip()
+        else:
+            txt, col = str(item).strip(), "black"
+        if txt:
+            target.addprevious(_make_note_para(_with_hash(txt), col))
 
 
 def _insert_mcc_status(doc, data: ReportData) -> None:
