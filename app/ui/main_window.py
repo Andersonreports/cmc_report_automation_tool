@@ -1320,7 +1320,16 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.sanger_row = QWidget()
         sl = QVBoxLayout(self.sanger_row)
         sl.setContentsMargins(0, 0, 0, 0)
-        sl.addWidget(QLabel("Sanger note (shown before footnotes):"))
+        sh = QHBoxLayout(); sh.setContentsMargins(0, 0, 0, 0)
+        sh.addWidget(QLabel("Sanger note (shown before footnotes):"))
+        sh.addStretch()
+        sh.addWidget(QLabel("Color:"))
+        self.f_sanger_note_color = QComboBox()
+        self.f_sanger_note_color.addItems(["Red", "Black"])
+        self.f_sanger_note_color.setMaximumWidth(90)
+        self.f_sanger_note_color.currentIndexChanged.connect(lambda: self.changed.emit())
+        sh.addWidget(self.f_sanger_note_color)
+        sl.addLayout(sh)
         self.f_sanger_note = QPlainTextEdit()
         self.f_sanger_note.setPlaceholderText(
             "#Sanger sequencing is strongly recommended to rule out false positives")
@@ -1332,7 +1341,16 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.parental_row = QWidget()
         pl = QVBoxLayout(self.parental_row)
         pl.setContentsMargins(0, 0, 0, 0)
-        pl.addWidget(QLabel("Parental segregation note:"))
+        ph = QHBoxLayout(); ph.setContentsMargins(0, 0, 0, 0)
+        ph.addWidget(QLabel("Parental segregation note:"))
+        ph.addStretch()
+        ph.addWidget(QLabel("Color:"))
+        self.f_parental_note_color = QComboBox()
+        self.f_parental_note_color.addItems(["Black", "Red"])
+        self.f_parental_note_color.setMaximumWidth(90)
+        self.f_parental_note_color.currentIndexChanged.connect(lambda: self.changed.emit())
+        ph.addWidget(self.f_parental_note_color)
+        pl.addLayout(ph)
         self.f_parental_note = QPlainTextEdit()
         self.f_parental_note.setPlaceholderText(
             "#Parental segregation is strongly recommended and ACMG classification"
@@ -1881,11 +1899,23 @@ class VariantsPanel(ExcelDropPanel, QWidget):
     def set_sanger_note(self, text: str):
         self.f_sanger_note.setPlainText(text)
 
+    def sanger_note_color(self) -> str:
+        return "red" if self.f_sanger_note_color.currentIndex() == 0 else "black"
+
+    def set_sanger_note_color(self, color: str):
+        self.f_sanger_note_color.setCurrentIndex(0 if color == "red" else 1)
+
     def parental_note(self) -> str:
         return self.f_parental_note.toPlainText().strip()
 
     def set_parental_note(self, text: str):
         self.f_parental_note.setPlainText(text)
+
+    def parental_note_color(self) -> str:
+        return "black" if self.f_parental_note_color.currentIndex() == 0 else "red"
+
+    def set_parental_note_color(self, color: str):
+        self.f_parental_note_color.setCurrentIndex(0 if color == "black" else 1)
 
     def _on_primary_title_changed(self):
         self._toggle_additional_row()
@@ -2838,7 +2868,9 @@ class MainWindow(QMainWindow):
             additional_variants_text=(self.variants_panel.additional_variants_text()
                                      if not self.variants_panel.additional_row.isHidden() else ""),
             sanger_note=self.variants_panel.sanger_note(),
+            sanger_note_color=self.variants_panel.sanger_note_color(),
             parental_note=self.variants_panel.parental_note(),
+            parental_note_color=self.variants_panel.parental_note_color(),
             options=self._options(),
             mcc_rows=self.mcc_editor.rows() if self._cfg().mcc_status else [],
             mcc_summary=self.mcc_editor.summary() if self._cfg().mcc_status else "",
@@ -3165,7 +3197,9 @@ class MainWindow(QMainWindow):
         self.variants_panel.set_additional_variants_text("")
         self.variants_panel.set_additional_title("")
         self.variants_panel.set_sanger_note("")
+        self.variants_panel.set_sanger_note_color("red")
         self.variants_panel.set_parental_note("")
+        self.variants_panel.set_parental_note_color("black")
         self.variants_panel.set_secondary_title("")
         self._steps_left.clear()
         self._update_steps()
@@ -3295,7 +3329,9 @@ class MainWindow(QMainWindow):
         self.variants_panel.set_additional_variants_text(data.additional_variants_text)
         self.variants_panel.set_additional_title(data.additional_title)
         self.variants_panel.set_sanger_note(data.sanger_note)
+        self.variants_panel.set_sanger_note_color(data.sanger_note_color)
         self.variants_panel.set_parental_note(data.parental_note)
+        self.variants_panel.set_parental_note_color(data.parental_note_color)
         self.mcc_editor.set_data(data.mcc_rows, data.mcc_summary,
                                  "MCC table from the draft." if data.mcc_rows else "")
         self._update_steps()

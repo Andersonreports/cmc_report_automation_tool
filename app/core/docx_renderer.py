@@ -470,8 +470,9 @@ MCC_STATUS_TEXT = ("The sample has been screened for maternal cell contamination
                    "found to be negative for MCC")
 
 
-def _make_note_para(text: str) -> "OxmlElement":
-    """A Normal-style 8-pt paragraph for Sanger / Parental notes."""
+def _make_note_para(text: str, color: str = "black") -> "OxmlElement":
+    """A Normal-style 8-pt bold paragraph for Sanger / Parental notes.
+    color: 'red' -> FF0000, anything else -> 000000."""
     note_p = OxmlElement("w:p")
     ppr = OxmlElement("w:pPr")
     style_el = OxmlElement("w:pStyle")
@@ -484,12 +485,18 @@ def _make_note_para(text: str) -> "OxmlElement":
     note_p.append(ppr)
     r = OxmlElement("w:r")
     rpr = OxmlElement("w:rPr")
+    bold = OxmlElement("w:b")
+    rpr.append(bold)
     sz = OxmlElement("w:sz")
     sz.set(qn("w:val"), "16")   # 8 pt
     szcs = OxmlElement("w:szCs")
     szcs.set(qn("w:val"), "16")
     rpr.append(sz)
     rpr.append(szcs)
+    if color == "red":
+        clr = OxmlElement("w:color")
+        clr.set(qn("w:val"), "FF0000")
+        rpr.append(clr)
     r.append(rpr)
     t = OxmlElement("w:t")
     t.text = text
@@ -516,9 +523,9 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
         return
     # Insert in reverse order so the final order is: sanger → parental → footnote
     if parental:
-        target.addprevious(_make_note_para(parental))
+        target.addprevious(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
     if sanger:
-        target.addprevious(_make_note_para(sanger))
+        target.addprevious(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
 
 
 def _insert_mcc_status(doc, data: ReportData) -> None:

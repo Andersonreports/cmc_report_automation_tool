@@ -624,13 +624,31 @@ label.req::after{content:" *";color:var(--warn)}
               </div>
             </div>
             <div id="sanger-note-row" style="display:none;flex-direction:column;gap:4px">
-              <label>Sanger note (shown before footnotes):</label>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <label>Sanger note (shown before footnotes):</label>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+                  <label style="font-weight:500">Color:</label>
+                  <select id="f-sanger_note_color" style="padding:3px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px">
+                    <option value="red">Red</option>
+                    <option value="black">Black</option>
+                  </select>
+                </div>
+              </div>
               <textarea id="f-sanger_note" rows="2"
                 style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
                 placeholder="#Sanger sequencing is strongly recommended to rule out false positives"></textarea>
             </div>
             <div id="parental-note-row" style="display:none;flex-direction:column;gap:4px">
-              <label>Parental segregation note:</label>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <label>Parental segregation note:</label>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+                  <label style="font-weight:500">Color:</label>
+                  <select id="f-parental_note_color" style="padding:3px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px">
+                    <option value="black">Black</option>
+                    <option value="red">Red</option>
+                  </select>
+                </div>
+              </div>
               <textarea id="f-parental_note" rows="2"
                 style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
                 placeholder="#Parental segregation is strongly recommended and ACMG classification may change based on family segregation analysis."></textarea>
@@ -1111,7 +1129,9 @@ function collectData() {
     additional_title: getOtherChoice('oc-additional_title') || '',
     additional_variants_text: $('f-additional_variants_text').value.trim(),
     sanger_note: $('f-sanger_note').value.trim(),
+    sanger_note_color: $('f-sanger_note_color').value || 'red',
     parental_note: $('f-parental_note').value.trim(),
+    parental_note_color: $('f-parental_note_color').value || 'black',
     secondary_title: $('f-secondary_title').value || '',
     options: (G.templateInfo && G.templateInfo.options && G.templateInfo.options.length) ? G.options : {},
     mcc_rows: G.mccOn ? collectMcc() : [],
@@ -2528,7 +2548,9 @@ async function applyDraftData(raw) {
     $('f-additional_variants_text').value = raw.additional_variants_text || '';
     toggleAdditionalText();
     $('f-sanger_note').value = raw.sanger_note || '';
+    $('f-sanger_note_color').value = raw.sanger_note_color || 'red';
     $('f-parental_note').value = raw.parental_note || '';
+    $('f-parental_note_color').value = raw.parental_note_color || 'black';
     updateSangerNote();
     $('f-secondary_title').value = raw.secondary_title || '';
   }
@@ -2757,7 +2779,9 @@ async function initApp() {
     $('oc-primary_title').querySelector('.other-input').addEventListener('input', toggleAdditionalText);
     $('f-additional_variants_text').addEventListener('input', schedulePreview);
     $('f-sanger_note').addEventListener('input', schedulePreview);
+    $('f-sanger_note_color').addEventListener('change', schedulePreview);
     $('f-parental_note').addEventListener('input', schedulePreview);
+    $('f-parental_note_color').addEventListener('change', schedulePreview);
 
     // Additional variants table titles (first = default)
     initOtherChoice('oc-additional_title', init.additional_titles || [], 'Type custom title…');

@@ -54,7 +54,9 @@ class ReportData:
     additional_title: str = ""           # separate Additional variants table's title; blank = first ADDITIONAL_TITLES
     additional_variants_text: str = ""   # intro text for the "Additional Variant(s)" section; blank = default
     sanger_note: str = ""               # note inserted before the footnotes when any variant has low VAF; blank = omit
+    sanger_note_color: str = "red"      # "red" or "black"
     parental_note: str = ""             # note inserted after sanger_note when any variant is AD; blank = omit
+    parental_note_color: str = "black"  # "red" or "black"
     options: dict = field(default_factory=dict)   # an options template's choices (config OPTIONS)
     # Maternal cell contamination table (POC / Amniotic Fluid reports, core.mcc):
     # rows of [No, Marker, Maternal genotype, Fetal genotype, Shared alleles, % MCC,
