@@ -623,6 +623,18 @@ label.req::after{content:" *";color:var(--warn)}
                 <input type="text" class="other-input" placeholder="Type custom title…" style="padding:6px 10px;font-size:12px;width:100%;box-sizing:border-box">
               </div>
             </div>
+            <div id="sanger-note-row" style="display:none;flex-direction:column;gap:4px">
+              <label>Sanger note (shown before footnotes):</label>
+              <textarea id="f-sanger_note" rows="2"
+                style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
+                placeholder="#Sanger sequencing is strongly recommended to rule out false positives"></textarea>
+            </div>
+            <div id="parental-note-row" style="display:none;flex-direction:column;gap:4px">
+              <label>Parental segregation note:</label>
+              <textarea id="f-parental_note" rows="2"
+                style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
+                placeholder="#Parental segregation is strongly recommended and ACMG classification may change based on family segregation analysis."></textarea>
+            </div>
             <div id="additional-title-row" style="display:none;flex-direction:column;gap:4px">
               <label>Additional variants table title:</label>
               <div id="oc-additional_title" class="other-choice" style="display:flex;flex-direction:column;gap:4px">
@@ -888,6 +900,24 @@ function setOtherChoice(containerId, value) {
 }
 
 const ADDL_DEFAULT_TEXT = "The additional variants identified which are significant but may not be related to patient's phenotype. Phenotype - genotype correlation is recommended.";
+const SANGER_DEFAULT_TEXT = "#Sanger sequencing is strongly recommended to rule out false positives";
+const PARENTAL_DEFAULT_TEXT = "#Parental segregation is strongly recommended and ACMG classification may change based on family segregation analysis.";
+
+function isAD(v) {
+  return /autosomal\s*dominant/i.test(v.inheritance || '');
+}
+
+function updateSangerNote() {
+  const hasVars = G.templateInfo && G.templateInfo.variants;
+  const lowVaf  = G.variants.some(v => v.selected && parseFloat(v.vaf) < 0.2);
+  const hasAD   = G.variants.some(v => v.selected && isAD(v));
+  $('sanger-note-row').style.display  = hasVars ? 'flex' : 'none';
+  $('parental-note-row').style.display = hasVars ? 'flex' : 'none';
+  if (lowVaf && !$('f-sanger_note').value.trim())
+    $('f-sanger_note').value = SANGER_DEFAULT_TEXT;
+  if (hasAD && !$('f-parental_note').value.trim())
+    $('f-parental_note').value = PARENTAL_DEFAULT_TEXT;
+}
 // The separate Additional variants table: offered on every template (the variant's
 // Report table choice and the table title).
 function hasAdditionalTable() { return !!G.templateInfo; }
@@ -1080,6 +1110,8 @@ function collectData() {
     primary_title: getOtherChoice('oc-primary_title') || '',
     additional_title: getOtherChoice('oc-additional_title') || '',
     additional_variants_text: $('f-additional_variants_text').value.trim(),
+    sanger_note: $('f-sanger_note').value.trim(),
+    parental_note: $('f-parental_note').value.trim(),
     secondary_title: $('f-secondary_title').value || '',
     options: (G.templateInfo && G.templateInfo.options && G.templateInfo.options.length) ? G.options : {},
     mcc_rows: G.mccOn ? collectMcc() : [],
@@ -1552,6 +1584,7 @@ async function onTemplateChange(key, force=false) {
   priRow.style.display = (info.pathogenic || info.variants || info.options.length) ? 'flex' : 'none';
   $('additional-title-row').style.display = hasAdditionalTable() ? 'flex' : 'none';
   toggleAdditionalText();
+  updateSangerNote();
 
   // The lab's newer result lines and list titles: only for the templates that use them
   applyLabWording(!!info.lab_wording);
@@ -1700,6 +1733,7 @@ async function uploadVariants(file) {
     $('variants-hint').style.display = 'none';
     setVariantStatus(`Loaded ${G.variants.length} variant${G.variants.length===1?'':'s'}.`, 'ok');
     if (G.variants.length > 0) showVariantDetail(0);
+    updateSangerNote();
     schedulePreview();
   } catch(e) {
     setVariantStatus(`Error: ${e.message}`, 'bad');
@@ -1736,7 +1770,7 @@ function renderVariantList() {
     cb.type = 'checkbox'; cb.checked = !!v.selected;
     cb.addEventListener('change', (e) => {
       G.variants[i].selected = e.target.checked;
-      updateSelectAllVariants(); toggleAdditionalText(); schedulePreview();
+      updateSelectAllVariants(); toggleAdditionalText(); updateSangerNote(); schedulePreview();
       if (i === G.currentVariantIdx) updateDetailTitle(i);
     });
     const lbl = document.createElement('span');
@@ -2493,6 +2527,9 @@ async function applyDraftData(raw) {
     setOtherChoice('oc-additional_title', raw.additional_title || '');
     $('f-additional_variants_text').value = raw.additional_variants_text || '';
     toggleAdditionalText();
+    $('f-sanger_note').value = raw.sanger_note || '';
+    $('f-parental_note').value = raw.parental_note || '';
+    updateSangerNote();
     $('f-secondary_title').value = raw.secondary_title || '';
   }
 }
@@ -2719,6 +2756,8 @@ async function initApp() {
     ptSel.addEventListener('change', toggleAdditionalText);
     $('oc-primary_title').querySelector('.other-input').addEventListener('input', toggleAdditionalText);
     $('f-additional_variants_text').addEventListener('input', schedulePreview);
+    $('f-sanger_note').addEventListener('input', schedulePreview);
+    $('f-parental_note').addEventListener('input', schedulePreview);
 
     // Additional variants table titles (first = default)
     initOtherChoice('oc-additional_title', init.additional_titles || [], 'Type custom title…');

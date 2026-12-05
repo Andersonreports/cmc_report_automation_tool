@@ -470,6 +470,57 @@ MCC_STATUS_TEXT = ("The sample has been screened for maternal cell contamination
                    "found to be negative for MCC")
 
 
+def _make_note_para(text: str) -> "OxmlElement":
+    """A Normal-style 8-pt paragraph for Sanger / Parental notes."""
+    note_p = OxmlElement("w:p")
+    ppr = OxmlElement("w:pPr")
+    style_el = OxmlElement("w:pStyle")
+    style_el.set(qn("w:val"), "Normal")
+    spacing = OxmlElement("w:spacing")
+    spacing.set(qn("w:before"), "0")
+    spacing.set(qn("w:after"), "0")
+    ppr.append(style_el)
+    ppr.append(spacing)
+    note_p.append(ppr)
+    r = OxmlElement("w:r")
+    rpr = OxmlElement("w:rPr")
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), "16")   # 8 pt
+    szcs = OxmlElement("w:szCs")
+    szcs.set(qn("w:val"), "16")
+    rpr.append(sz)
+    rpr.append(szcs)
+    r.append(rpr)
+    t = OxmlElement("w:t")
+    t.text = text
+    t.set(qn("xml:space"), "preserve")
+    r.append(t)
+    note_p.append(r)
+    return note_p
+
+
+def _insert_sanger_note(doc, data: ReportData) -> None:
+    """Insert Sanger and/or Parental notes immediately before the first
+    '*Genetic test results' footnote. Sanger goes first, Parental second.
+    A blank note is skipped."""
+    sanger = data.sanger_note.strip()
+    parental = data.parental_note.strip()
+    if not sanger and not parental:
+        return
+    target = None
+    for p in doc.element.body.iter(qn("w:p")):
+        if _text(p).strip().lower().startswith("*genetic test results"):
+            target = p
+            break
+    if target is None:
+        return
+    # Insert in reverse order so the final order is: sanger → parental → footnote
+    if parental:
+        target.addprevious(_make_note_para(parental))
+    if sanger:
+        target.addprevious(_make_note_para(sanger))
+
+
 def _insert_mcc_status(doc, data: ReportData) -> None:
     """POC / Amniotic Fluid reports: an 'MCC Status' section right after CNV Findings,
     as the lab's reference report. Its heading, spacer and text are copies of the
@@ -3401,6 +3452,7 @@ def render_report(data: ReportData, new_pages: tuple[str, ...] = (), tight: bool
     if cfg.mcc_status:
         _insert_mcc_appendix(doc, data)
     _fill_variants(doc, data)
+    _insert_sanger_note(doc, data)
     if cfg.mcc_status:
         _insert_mcc_status(doc, data)
     _widen_sequence_ontology(doc)

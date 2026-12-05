@@ -507,6 +507,14 @@ def _cov_value(s: str) -> float | None:
         return None
 
 
+def _vaf_lt_20(v: dict) -> bool:
+    """True when the variant's VAF (stored as a fraction 0–1) is less than 0.2."""
+    try:
+        return float(v.get("vaf") or 1) < 0.2
+    except (ValueError, TypeError):
+        return False
+
+
 LOW_COV_STYLE = ("QLabel { background:#fff7e6; border:1px solid #f59e0b; border-radius:4px; "
                  "padding:6px 10px; color:#78350f; font-size:12px; }")
 OK_COV_STYLE = ("QLabel { background:#ecfdf3; border:1px solid #22c55e; border-radius:4px; "
@@ -1309,6 +1317,31 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         al.addWidget(self.f_additional_text)
         self.additional_row.setVisible(False)
         lay.addWidget(self.additional_row)
+        self.sanger_row = QWidget()
+        sl = QVBoxLayout(self.sanger_row)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.addWidget(QLabel("Sanger note (shown before footnotes):"))
+        self.f_sanger_note = QPlainTextEdit()
+        self.f_sanger_note.setPlaceholderText(
+            "#Sanger sequencing is strongly recommended to rule out false positives")
+        self.f_sanger_note.setMaximumHeight(50)
+        self.f_sanger_note.textChanged.connect(lambda: self.changed.emit())
+        sl.addWidget(self.f_sanger_note)
+        self.sanger_row.setVisible(False)
+        lay.addWidget(self.sanger_row)
+        self.parental_row = QWidget()
+        pl = QVBoxLayout(self.parental_row)
+        pl.setContentsMargins(0, 0, 0, 0)
+        pl.addWidget(QLabel("Parental segregation note:"))
+        self.f_parental_note = QPlainTextEdit()
+        self.f_parental_note.setPlaceholderText(
+            "#Parental segregation is strongly recommended and ACMG classification"
+            " may change based on family segregation analysis.")
+        self.f_parental_note.setMaximumHeight(50)
+        self.f_parental_note.textChanged.connect(lambda: self.changed.emit())
+        pl.addWidget(self.f_parental_note)
+        self.parental_row.setVisible(False)
+        lay.addWidget(self.parental_row)
         self.secondary_row = QWidget()      # the Secondary findings table's title
         sr = QHBoxLayout(self.secondary_row)
         sr.setContentsMargins(0, 0, 0, 0)
@@ -1842,6 +1875,18 @@ class VariantsPanel(ExcelDropPanel, QWidget):
     def set_additional_variants_text(self, text: str):
         self.f_additional_text.setPlainText(text)
 
+    def sanger_note(self) -> str:
+        return self.f_sanger_note.toPlainText().strip()
+
+    def set_sanger_note(self, text: str):
+        self.f_sanger_note.setPlainText(text)
+
+    def parental_note(self) -> str:
+        return self.f_parental_note.toPlainText().strip()
+
+    def set_parental_note(self, text: str):
+        self.f_parental_note.setPlainText(text)
+
     def _on_primary_title_changed(self):
         self._toggle_additional_row()
         self.changed.emit()
@@ -1873,6 +1918,23 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.additional_row.setVisible(show)
         if show and not self.f_additional_text.toPlainText().strip():
             self.f_additional_text.setPlainText(variants_core.ADDITIONAL_VARIANTS_DEFAULT_TEXT)
+        self._update_sanger_row()
+
+    SANGER_DEFAULT   = "#Sanger sequencing is strongly recommended to rule out false positives"
+    PARENTAL_DEFAULT = ("#Parental segregation is strongly recommended and ACMG classification"
+                        " may change based on family segregation analysis.")
+
+    def _update_sanger_row(self):
+        has_variants = bool(self._variants)
+        self.sanger_row.setVisible(has_variants)
+        self.parental_row.setVisible(has_variants)
+        low_vaf = any(v.get("selected") and _vaf_lt_20(v) for v in self._variants)
+        has_ad  = any(v.get("selected") and "dominant" in v.get("inheritance", "").lower()
+                      for v in self._variants)
+        if low_vaf and not self.f_sanger_note.toPlainText().strip():
+            self.f_sanger_note.setPlainText(self.SANGER_DEFAULT)
+        if has_ad and not self.f_parental_note.toPlainText().strip():
+            self.f_parental_note.setPlainText(self.PARENTAL_DEFAULT)
 
     def secondary_title(self) -> str:
         """The Secondary findings title; '' when it is the template's own."""
@@ -2775,6 +2837,8 @@ class MainWindow(QMainWindow):
                            if not self.variants_panel.primary_row.isHidden() else ""),
             additional_variants_text=(self.variants_panel.additional_variants_text()
                                      if not self.variants_panel.additional_row.isHidden() else ""),
+            sanger_note=self.variants_panel.sanger_note(),
+            parental_note=self.variants_panel.parental_note(),
             options=self._options(),
             mcc_rows=self.mcc_editor.rows() if self._cfg().mcc_status else [],
             mcc_summary=self.mcc_editor.summary() if self._cfg().mcc_status else "",
@@ -3100,6 +3164,8 @@ class MainWindow(QMainWindow):
         self.variants_panel.set_primary_title("")
         self.variants_panel.set_additional_variants_text("")
         self.variants_panel.set_additional_title("")
+        self.variants_panel.set_sanger_note("")
+        self.variants_panel.set_parental_note("")
         self.variants_panel.set_secondary_title("")
         self._steps_left.clear()
         self._update_steps()
@@ -3228,6 +3294,8 @@ class MainWindow(QMainWindow):
         self.variants_panel.set_primary_title(data.primary_title)
         self.variants_panel.set_additional_variants_text(data.additional_variants_text)
         self.variants_panel.set_additional_title(data.additional_title)
+        self.variants_panel.set_sanger_note(data.sanger_note)
+        self.variants_panel.set_parental_note(data.parental_note)
         self.mcc_editor.set_data(data.mcc_rows, data.mcc_summary,
                                  "MCC table from the draft." if data.mcc_rows else "")
         self._update_steps()
