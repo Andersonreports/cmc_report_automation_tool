@@ -484,7 +484,9 @@ def _make_empty_para() -> "OxmlElement":
 
 def _make_note_para(text: str, color: str = "black") -> "OxmlElement":
     """A Normal-style 8-pt bold paragraph for Sanger / Parental notes.
-    color: 'red' -> FF0000, anything else -> 000000."""
+    color: 'red' -> FF0000, anything else -> 000000.
+    If text starts with '#', the '#' is put in its own single-character run so
+    _superscript_hash (which strips '#' from runs of length >= 2) leaves it intact."""
     note_p = OxmlElement("w:p")
     ppr = OxmlElement("w:pPr")
     style_el = OxmlElement("w:pStyle")
@@ -495,26 +497,28 @@ def _make_note_para(text: str, color: str = "black") -> "OxmlElement":
     ppr.append(style_el)
     ppr.append(spacing)
     note_p.append(ppr)
-    r = OxmlElement("w:r")
-    rpr = OxmlElement("w:rPr")
-    bold = OxmlElement("w:b")
-    rpr.append(bold)
-    sz = OxmlElement("w:sz")
-    sz.set(qn("w:val"), "16")   # 8 pt
-    szcs = OxmlElement("w:szCs")
-    szcs.set(qn("w:val"), "16")
-    rpr.append(sz)
-    rpr.append(szcs)
-    if color == "red":
-        clr = OxmlElement("w:color")
-        clr.set(qn("w:val"), "FF0000")
-        rpr.append(clr)
-    r.append(rpr)
-    t = OxmlElement("w:t")
-    t.text = text
-    t.set(qn("xml:space"), "preserve")
-    r.append(t)
-    note_p.append(r)
+
+    def _run(txt: str) -> "OxmlElement":
+        r = OxmlElement("w:r")
+        rpr = OxmlElement("w:rPr")
+        rpr.append(OxmlElement("w:b"))
+        sz = OxmlElement("w:sz"); sz.set(qn("w:val"), "16")
+        szcs = OxmlElement("w:szCs"); szcs.set(qn("w:val"), "16")
+        rpr.append(sz); rpr.append(szcs)
+        if color == "red":
+            clr = OxmlElement("w:color"); clr.set(qn("w:val"), "FF0000")
+            rpr.append(clr)
+        r.append(rpr)
+        t = OxmlElement("w:t"); t.text = txt
+        t.set(qn("xml:space"), "preserve")
+        r.append(t)
+        return r
+
+    if text.startswith("#"):
+        note_p.append(_run("#"))
+        note_p.append(_run(text[1:]))
+    else:
+        note_p.append(_run(text))
     return note_p
 
 

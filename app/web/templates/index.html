@@ -558,7 +558,10 @@ label.req::after{content:" *";color:var(--warn)}
         </div>
         <div id="gene-status"></div>
         <div id="low-cov-panel">
-          <div class="lcp-title">&#9888; Genes with &lt;90% coverage</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <div class="lcp-title" style="margin-bottom:0">&#9888; Genes with &lt;90% coverage</div>
+            <button id="del-low-cov-btn" class="btn danger" style="font-size:11px;padding:3px 10px" onclick="deleteAllLowCovGenes()">Delete all low-coverage genes</button>
+          </div>
           <div class="lcp-list" id="low-cov-list"></div>
         </div>
 
@@ -1276,6 +1279,8 @@ function updateLowCovPanel() {
     list.innerHTML = '';
     panel.className = 'lcp-ok';
     panel.querySelector('.lcp-title').textContent = '✓ All genes ≥90% coverage';
+    const delBtn = $('del-low-cov-btn');
+    if (delBtn) delBtn.style.display = 'none';
     panel.style.display = 'block';
     return;
   }
@@ -1289,7 +1294,21 @@ function updateLowCovPanel() {
     const tr = [...$('gene-tbody').children].find(r => r.querySelector('input').value.trim() === chip.dataset.gene);
     if (tr) { tr.scrollIntoView({block: 'center', behavior: 'smooth'}); tr.querySelectorAll('input')[1].focus(); }
   }));
+  const delBtn = $('del-low-cov-btn');
+  if (delBtn) delBtn.style.display = '';
   panel.style.display = 'block';
+}
+
+function deleteAllLowCovGenes() {
+  const rows = [...$qa('#gene-tbody tr')];
+  rows.forEach(tr => {
+    const inp = tr.querySelectorAll('input');
+    const v = parseFloat(inp[1] && inp[1].value);
+    if (!isNaN(v) && v < 90) tr.remove();
+  });
+  reindexGeneRows();
+  updateGeneCount();
+  schedulePreview();
 }
 
 function lowCovCount() {
