@@ -930,37 +930,40 @@ const SANGER_DEFAULT_TEXT = "#Sanger sequencing is strongly recommended to rule 
 const PARENTAL_DEFAULT_TEXT = "#Parental segregation is strongly recommended and ACMG classification may change based on family segregation analysis.";
 
 const RECOMMENDATION_PRESETS = [
-  "Phenotype – Genotype correlation is strongly recommended.",
-  "Sanger sequencing is strongly recommended to rule out false positives (low alt allele depth).",
-  "Parental segregation is strongly recommended.",
-  "Parental segregation is strongly recommended and ACMG classification of the variant(s) may change based on family segregation analysis.",
-  "Parental and sibling testing are strongly recommended.",
-  "Parental and sibling testing are strongly recommended and ACMG classification of the variant(s) may change based on family segregation analysis.",
-  "Family segregation is strongly recommended.",
-  "In the absence of genetic etiology for the previously affected children, the current assay has diagnostic limitations.",
-  "Reproductive decision based on uncertain significant variant(s) is strongly not recommended.",
-  "Based on the current ACMG Guidelines, this variant has been classified as pathogenic.",
-  "Based on the current ACMG Guidelines, this variant has been classified as likely pathogenic.",
-  "Based on the current ACMG Guidelines, this variant has been classified as uncertain significance.",
-  "Clinical correlation is strongly recommended.",
-  "The variants are reported to be in likely compound heterozygous state. These likely compound heterozygous variants are strongly recommended to confirm the Cis or Trans status by parental segregation analysis.",
+  { text: "Phenotype – Genotype correlation is strongly recommended.", color: "black" },
+  { text: "Sanger sequencing is strongly recommended to rule out false positives (low alt allele depth).", color: "black" },
+  { text: "Parental segregation is strongly recommended.", color: "black" },
+  { text: "Parental segregation is strongly recommended and ACMG classification of the variant(s) may change based on family segregation analysis.", color: "black" },
+  { text: "Parental and sibling testing are strongly recommended.", color: "black" },
+  { text: "Parental and sibling testing are strongly recommended and ACMG classification of the variant(s) may change based on family segregation analysis.", color: "black" },
+  { text: "Family segregation is strongly recommended.", color: "black" },
+  { text: "In the absence of genetic etiology for the previously affected children, the current assay has diagnostic limitations.", color: "black" },
+  { text: "Reproductive decision based on uncertain significant variant(s) is strongly not recommended.", color: "red" },
+  { text: "Based on the current ACMG Guidelines, this variant has been classified as pathogenic.", color: "black" },
+  { text: "Based on the current ACMG Guidelines, this variant has been classified as likely pathogenic.", color: "black" },
+  { text: "Based on the current ACMG Guidelines, this variant has been classified as uncertain significance.", color: "black" },
+  { text: "Clinical correlation is strongly recommended.", color: "black" },
+  { text: "The variants are reported to be in likely compound heterozygous state. These likely compound heterozygous variants are strongly recommended to confirm the Cis or Trans status by parental segregation analysis.", color: "black" },
 ];
 
 // Populate parental note quick-pick dropdown once DOM is ready
 function initRecPicker() {
   const sel = $('f-parental-preset');
   if (!sel) return;
-  RECOMMENDATION_PRESETS.forEach(s => {
+  RECOMMENDATION_PRESETS.forEach(p => {
     const opt = document.createElement('option');
-    opt.value = s;
-    opt.textContent = s.length > 80 ? s.slice(0, 80) + '…' : s;
-    opt.title = s;
+    opt.value = p.text;
+    opt.dataset.color = p.color;
+    opt.textContent = p.text.length > 80 ? p.text.slice(0, 80) + '…' : p.text;
+    opt.title = p.text;
+    if (p.color === 'red') opt.style.color = '#EE0000';
     sel.appendChild(opt);
   });
   sel.addEventListener('change', () => {
-    const val = sel.value;
-    if (!val) return;
-    $('f-parental_note').value = val;
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) return;
+    $('f-parental_note').value = opt.value;
+    $('f-parental_note_color').value = opt.dataset.color || 'black';
     sel.value = '';
     schedulePreview();
   });
