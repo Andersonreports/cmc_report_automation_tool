@@ -206,10 +206,10 @@ def _fill_gene_list_url(doc, data: ReportData):
         link = _gene_list_link(doc)
     except TemplateError:
         return
-    if url:
+    if url and not _cfg(data).skip_gene_list:
         doc.part.rels[link.get(qn("r:id"))]._target = url
         return
-    # No URL provided — remove "Gene list used in the assay Click here." entirely.
+    # No URL provided, or template always omits the gene list link — remove entirely.
     para = link.getparent()
     children = list(para)
     idx = children.index(link)

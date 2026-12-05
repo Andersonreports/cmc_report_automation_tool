@@ -93,6 +93,9 @@ class TemplateConfig:
     # Add an "MCC Status" section (maternal cell contamination) after CNV Findings,
     # as on the lab's POC / Amniotic Fluid reports.
     mcc_status: bool = False
+    # Always remove the "Gene list used in the assay Click here" sentence from the
+    # methodology, even when a gene_list_url is provided (used for POC / AF reports).
+    skip_gene_list: bool = False
     # Genes left out of the Appendix gene coverage table: names starting with any
     # of these prefixes (case-insensitive), e.g. SRY on fetal reports (PCPNDT).
     excluded_gene_prefixes: tuple[str, ...] = ()
@@ -167,6 +170,7 @@ TEMPLATES: dict[str, TemplateConfig] = {
         gender_row=False,
         age_label="Gestational Age",
         mcc_status=True,
+        skip_gene_list=True,
         excluded_gene_prefixes=("HLA-", "SRY", "MT-"),
         pcpndt=True,
     ),
