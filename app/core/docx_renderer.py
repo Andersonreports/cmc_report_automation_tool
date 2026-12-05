@@ -554,24 +554,14 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
             break
     if target is None:
         return
-    extra = [n for n in (getattr(data, "extra_notes", None) or [])
-             if (n.get("text") if isinstance(n, dict) else n)]
-
     # addprevious inserts immediately before target each time.
-    # Final order: sanger → blank → parental → extra[0] → extra[1] → … → footnote
+    # Final order: sanger → blank → parental → footnote
     if sanger:
         target.addprevious(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
-    if sanger and (parental or extra):
+    if sanger and parental:
         target.addprevious(_make_empty_para())
     if parental:
         target.addprevious(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
-    for item in extra:
-        if isinstance(item, dict):
-            txt, col = str(item.get("text", "")).strip(), str(item.get("color", "black")).strip()
-        else:
-            txt, col = str(item).strip(), "black"
-        if txt:
-            target.addprevious(_make_note_para(_with_hash(txt), col))
 
 
 def _insert_mcc_status(doc, data: ReportData) -> None:

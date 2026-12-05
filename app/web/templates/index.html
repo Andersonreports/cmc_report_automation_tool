@@ -654,23 +654,12 @@ label.req::after{content:" *";color:var(--warn)}
                   </select>
                 </div>
               </div>
+              <select id="f-parental-preset" style="padding:6px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px;color:var(--muted)">
+                <option value="">— Quick pick from recommendations —</option>
+              </select>
               <textarea id="f-parental_note" rows="2"
                 style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
                 placeholder="#Parental segregation is strongly recommended and ACMG classification may change based on family segregation analysis."></textarea>
-            </div>
-            <div id="recommendations-row" style="display:none;flex-direction:column;gap:6px">
-              <label style="font-weight:600;font-size:12px;letter-spacing:.03em">Additional Recommendations</label>
-              <div style="display:flex;gap:6px;align-items:center">
-                <select id="f-rec-pick" style="flex:1;padding:6px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px;color:var(--ink)">
-                  <option value="">— Select a recommendation to add —</option>
-                </select>
-                <select id="f-rec-color" style="padding:6px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px;width:80px">
-                  <option value="black">Black</option>
-                  <option value="red">Red</option>
-                </select>
-                <button class="btn" onclick="addRecommendation()" style="font-size:12px;padding:5px 12px;white-space:nowrap">+ Add</button>
-              </div>
-              <div id="rec-list" style="display:flex;flex-direction:column;gap:4px"></div>
             </div>
             <div id="additional-title-row" style="display:none;flex-direction:column;gap:4px">
               <label>Additional variants table title:</label>
@@ -957,9 +946,9 @@ const RECOMMENDATION_PRESETS = [
   "The variants are reported to be in likely compound heterozygous state. These likely compound heterozygous variants are strongly recommended to confirm the Cis or Trans status by parental segregation analysis.",
 ];
 
-// Populate recommendation picker once DOM is ready
+// Populate parental note quick-pick dropdown once DOM is ready
 function initRecPicker() {
-  const sel = $('f-rec-pick');
+  const sel = $('f-parental-preset');
   if (!sel) return;
   RECOMMENDATION_PRESETS.forEach(s => {
     const opt = document.createElement('option');
@@ -968,37 +957,13 @@ function initRecPicker() {
     opt.title = s;
     sel.appendChild(opt);
   });
-}
-
-let G_extraNotes = [];   // [{text, color}]
-
-function addRecommendation() {
-  const sel = $('f-rec-pick');
-  const text = sel.value.trim();
-  if (!text) return;
-  const color = $('f-rec-color').value || 'black';
-  G_extraNotes.push({ text, color });
-  sel.value = '';
-  renderExtraNotes();
-  schedulePreview();
-}
-
-function removeExtraNote(i) {
-  G_extraNotes.splice(i, 1);
-  renderExtraNotes();
-  schedulePreview();
-}
-
-function renderExtraNotes() {
-  const list = $('rec-list');
-  if (!list) return;
-  if (!G_extraNotes.length) { list.innerHTML = ''; return; }
-  list.innerHTML = G_extraNotes.map((r, i) => `
-    <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface-2);border:1px solid var(--line);border-radius:5px;font-size:12px">
-      <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${r.color==='red'?'#EE0000':'#333'};flex-shrink:0"></span>
-      <span style="flex:1;line-height:1.4">${escHtml(r.text)}</span>
-      <button onclick="removeExtraNote(${i})" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:16px;padding:0 2px;line-height:1" title="Remove">&times;</button>
-    </div>`).join('');
+  sel.addEventListener('change', () => {
+    const val = sel.value;
+    if (!val) return;
+    $('f-parental_note').value = val;
+    sel.value = '';
+    schedulePreview();
+  });
 }
 
 function isAD(v) {
@@ -1008,12 +973,11 @@ function isAD(v) {
 }
 
 function updateSangerNote() {
-  const hasVars = G.templateInfo && G.templateInfo.variants;
+  const isPocAf = G.templateKey === 'WES_POC_AF';
   const lowVaf  = G.variants.some(v => v.selected && parseFloat(v.vaf) < 0.2);
   const hasAD   = G.variants.some(v => v.selected && isAD(v));
-  $('sanger-note-row').style.display       = hasVars ? 'flex' : 'none';
-  $('parental-note-row').style.display     = hasVars ? 'flex' : 'none';
-  $('recommendations-row').style.display   = hasVars ? 'flex' : 'none';
+  $('sanger-note-row').style.display       = isPocAf ? 'flex' : 'none';
+  $('parental-note-row').style.display     = isPocAf ? 'flex' : 'none';
   if (lowVaf && !$('f-sanger_note').value.trim())
     $('f-sanger_note').value = SANGER_DEFAULT_TEXT;
   if (hasAD && !$('f-parental_note').value.trim())
@@ -1215,7 +1179,6 @@ function collectData() {
     sanger_note_color: $('f-sanger_note_color').value || 'red',
     parental_note: $('f-parental_note').value.trim(),
     parental_note_color: $('f-parental_note_color').value || 'black',
-    extra_notes: G_extraNotes.map(r => ({text: r.text, color: r.color})),
     secondary_title: $('f-secondary_title').value || '',
     options: (G.templateInfo && G.templateInfo.options && G.templateInfo.options.length) ? G.options : {},
     mcc_rows: G.mccOn ? collectMcc() : [],
@@ -2659,8 +2622,6 @@ async function applyDraftData(raw) {
     $('f-sanger_note_color').value = raw.sanger_note_color || 'red';
     $('f-parental_note').value = raw.parental_note || '';
     $('f-parental_note_color').value = raw.parental_note_color || 'black';
-    G_extraNotes = (raw.extra_notes || []).map(r => typeof r === 'string' ? {text: r, color: 'black'} : r);
-    renderExtraNotes();
     updateSangerNote();
     $('f-secondary_title').value = raw.secondary_title || '';
   }
