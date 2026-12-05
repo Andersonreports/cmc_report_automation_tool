@@ -2035,7 +2035,7 @@ function bindVariantDetail(idx, defs) {
     el.addEventListener('input', async (e) => {
       const val = el.value;
       if (key === 'disease') { manual.disease = true; await onVariantFieldChange(idx, key, val, defs); }
-      else if (key === 'inheritance') { manual.inheritance = true; v.inheritance = val; schedulePreview(); }
+      else if (key === 'inheritance') { manual.inheritance = true; v.inheritance = val; updateSangerNote(); schedulePreview(); }
       else if (key === 'evidence') { manual.evidence = true; v.evidence = val; schedulePreview(); }
       else if (key === 'omim_id') { v.omim_id = val; await onVariantFieldChange(idx, key, val, defs); }
       else if (key === 'clinvar_link' || key === 'pubmed_link') { v[key] = val; await refreshEvidence(idx); }
@@ -2196,6 +2196,7 @@ async function onVariantFieldChange(idx, key, val, defs) {
       if (el) el.value = r.suggested_evidence;
     }
   } catch(e) {}
+  updateSangerNote();
   schedulePreview();
 }
 
