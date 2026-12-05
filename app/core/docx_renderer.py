@@ -3499,8 +3499,8 @@ def render_report(data: ReportData, new_pages: tuple[str, ...] = (), tight: bool
     _insert_sanger_note(doc, data)
     if cfg.mcc_status:
         _insert_mcc_status(doc, data)
-    _widen_sequence_ontology(doc)
     _align_variant_table_lines(doc)
+    _widen_sequence_ontology(doc)
     if options:
         if options["interpretation"] == "no":
             _drop_interpretation_section(doc)
