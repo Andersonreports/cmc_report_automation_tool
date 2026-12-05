@@ -1775,19 +1775,13 @@ class VariantsPanel(ExcelDropPanel, QWidget):
                     "vus_gene": "#eaf4fc", "compound_het": "#eef2f8", "compound_het_gene": "#eef2f8"}
 
     def set_lab_wording(self, on: bool):
-        """Offer the lab's newer result lines and list titles only when the template
-        uses them; a hidden one that was picked goes back to Automatic / Auto."""
-        for combo, lab in ((self.f_result, lambda i: self.f_result.itemData(i)
-                            in variants_core.LAB_RESULT_TAGS),
-                           (self.f_primary_title, lambda i: self.f_primary_title.itemText(i)
-                            in variants_core.LAB_PRIMARY_TITLES)):
-            for i in range(combo.count()):
-                if lab(i):
-                    combo.view().setRowHidden(i, not on)
+        """Offer the lab's newer result lines only when the template uses them;
+        variant list titles are always shown in full regardless of lab_wording."""
+        for i in range(self.f_result.count()):
+            if self.f_result.itemData(i) in variants_core.LAB_RESULT_TAGS:
+                self.f_result.view().setRowHidden(i, not on)
         if not on and self.result_tag() in variants_core.LAB_RESULT_TAGS:
             self.set_result_tag("")
-        if not on and self.primary_title() in variants_core.LAB_PRIMARY_TITLES:
-            self.set_primary_title("")
 
     def _result_changed_style(self):
         """The box looks like the report's result tag: the tag's colour for the text

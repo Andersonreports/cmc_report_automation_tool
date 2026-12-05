@@ -1579,17 +1579,16 @@ async function onTemplateChange(key, force=false) {
   schedulePreview();
 }
 
-// Result lines / list titles marked data-lab are offered only when the template has
-// lab_wording; a hidden one that was picked goes back to Automatic / Auto.
+// Result lines marked data-lab are offered only when the template has lab_wording.
+// Variant list titles are always shown in full regardless of lab_wording.
 function applyLabWording(on) {
-  [$('f-result_tag'), $('f-primary_title')].forEach(sel => {
-    Array.from(sel.options).forEach(o => { if (o.dataset.lab) o.hidden = !on; });
-    const cur = sel.options[sel.selectedIndex];
-    if (cur && cur.hidden) {
-      sel.value = '';
-      if (sel.id === 'f-result_tag') applyResultTagColor();
-    }
-  });
+  const sel = $('f-result_tag');
+  Array.from(sel.options).forEach(o => { if (o.dataset.lab) o.hidden = !on; });
+  const cur = sel.options[sel.selectedIndex];
+  if (cur && cur.hidden) {
+    sel.value = '';
+    applyResultTagColor();
+  }
 }
 
 // The options template's Report options: one dropdown per option. A new Result
