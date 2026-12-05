@@ -502,11 +502,14 @@ def _make_note_para(text: str, color: str = "black") -> "OxmlElement":
         r = OxmlElement("w:r")
         rpr = OxmlElement("w:rPr")
         rpr.append(OxmlElement("w:b"))
-        sz = OxmlElement("w:sz"); sz.set(qn("w:val"), "16")
-        szcs = OxmlElement("w:szCs"); szcs.set(qn("w:val"), "16")
+        fonts = OxmlElement("w:rFonts")
+        fonts.set(qn("w:ascii"), "Arial"); fonts.set(qn("w:hAnsi"), "Arial"); fonts.set(qn("w:cs"), "Arial")
+        rpr.append(fonts)
+        sz = OxmlElement("w:sz"); sz.set(qn("w:val"), "18")   # 9 pt
+        szcs = OxmlElement("w:szCs"); szcs.set(qn("w:val"), "18")
         rpr.append(sz); rpr.append(szcs)
         if color == "red":
-            clr = OxmlElement("w:color"); clr.set(qn("w:val"), "FF0000")
+            clr = OxmlElement("w:color"); clr.set(qn("w:val"), "EE0000")
             rpr.append(clr)
         r.append(rpr)
         t = OxmlElement("w:t"); t.text = txt
