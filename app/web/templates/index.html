@@ -1301,11 +1301,10 @@ function updateLowCovPanel() {
 
 function deleteAllLowCovGenes() {
   const rows = [...$qa('#gene-tbody tr')];
-  rows.forEach(tr => {
-    const inp = tr.querySelectorAll('input');
-    const v = parseFloat(inp[1] && inp[1].value);
-    if (!isNaN(v) && v < 90) tr.remove();
-  });
+  const low = rows.filter(tr => { const v = parseFloat(tr.querySelectorAll('input')[1]?.value); return !isNaN(v) && v < 90; });
+  if (!low.length) return;
+  if (!confirm(`Delete ${low.length} gene${low.length===1?'':'s'} with <90% coverage? This cannot be undone.`)) return;
+  low.forEach(tr => tr.remove());
   reindexGeneRows();
   updateGeneCount();
   schedulePreview();
