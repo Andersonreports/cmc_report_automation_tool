@@ -156,6 +156,7 @@ TEMPLATES: dict[str, TemplateConfig] = {
         patient_sheet="WES",
         options="wes",
         lab_wording=True,
+        inheritance_line=True,
     ),
     # POC (Product Of Conception) and Amniotic Fluid reports share one WES
     # template; the user picks the specimen from the dropdown.
@@ -187,6 +188,7 @@ TEMPLATES: dict[str, TemplateConfig] = {
         patient_sheet="WES",
         options="wes_mito",
         lab_wording=True,
+        inheritance_line=True,
     ),
 }
 
