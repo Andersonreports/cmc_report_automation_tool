@@ -521,11 +521,12 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
             break
     if target is None:
         return
-    # Insert in reverse order so the final order is: sanger → parental → footnote
-    if parental:
-        target.addprevious(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
+    # addprevious inserts immediately before target each time.
+    # Inserting sanger first then parental gives: sanger → parental → footnote.
     if sanger:
         target.addprevious(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
+    if parental:
+        target.addprevious(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
 
 
 def _insert_mcc_status(doc, data: ReportData) -> None:
