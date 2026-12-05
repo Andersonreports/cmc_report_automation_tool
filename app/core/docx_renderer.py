@@ -470,6 +470,18 @@ MCC_STATUS_TEXT = ("The sample has been screened for maternal cell contamination
                    "found to be negative for MCC")
 
 
+def _make_empty_para() -> "OxmlElement":
+    """A blank paragraph (spacer between Sanger and Parental notes)."""
+    p = OxmlElement("w:p")
+    ppr = OxmlElement("w:pPr")
+    spacing = OxmlElement("w:spacing")
+    spacing.set(qn("w:before"), "0")
+    spacing.set(qn("w:after"), "0")
+    ppr.append(spacing)
+    p.append(ppr)
+    return p
+
+
 def _make_note_para(text: str, color: str = "black") -> "OxmlElement":
     """A Normal-style 8-pt bold paragraph for Sanger / Parental notes.
     color: 'red' -> FF0000, anything else -> 000000."""
@@ -522,9 +534,12 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
     if target is None:
         return
     # addprevious inserts immediately before target each time.
-    # Inserting sanger first then parental gives: sanger → parental → footnote.
+    # Inserting sanger, then blank, then parental gives:
+    #   sanger → blank → parental → footnote
     if sanger:
         target.addprevious(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
+    if sanger and parental:
+        target.addprevious(_make_empty_para())
     if parental:
         target.addprevious(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
 
