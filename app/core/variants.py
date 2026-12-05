@@ -488,6 +488,7 @@ PRIMARY_TITLES = (
     "List of Incidental significant variant(s) identified:",
     "List of significant variant(s) identified:",
     "List of significant carrier variant(s) identified:",
+    "List of additional significant carrier variant(s) identified:",
     # As the lab's newer WES / WES & Mito reports word it (LAB_PRIMARY_TITLES).
     "List of significant variant(s) identified related to the given phenotype:",
     "List of significant variant identified:",
@@ -505,6 +506,7 @@ ADDITIONAL_TITLES = (
     "List of additional pathogenic variant(s) identified:",
     "List of additional likely pathogenic variant(s) identified:",
     "List of Incidental significant variant(s) identified:",
+    "List of additional significant carrier variant(s) identified:",
 )
 
 ADDITIONAL_VARIANTS_DEFAULT_TEXT = (
