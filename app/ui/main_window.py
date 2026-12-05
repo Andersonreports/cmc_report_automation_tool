@@ -515,6 +515,30 @@ def _vaf_lt_20(v: dict) -> bool:
         return False
 
 
+# The lab's RECOMMENDATIONS.docx, with each sentence's colour (same list as the web app).
+RECOMMENDATION_PRESETS = [
+    ("Phenotype – Genotype correlation is strongly recommended.", "black"),
+    ("Sanger sequencing is strongly recommended to rule out false positives (low alt allele depth).", "black"),
+    ("Parental segregation is strongly recommended.", "black"),
+    ("Parental segregation is strongly recommended and ACMG classification of the variant(s) may change"
+     " based on family segregation analysis.", "black"),
+    ("Parental and sibling testing are strongly recommended.", "black"),
+    ("Parental and sibling testing are strongly recommended and ACMG classification of the variant(s) may"
+     " change based on family segregation analysis.", "black"),
+    ("Family segregation is strongly recommended.", "black"),
+    ("In the absence of genetic etiology for the previously affected children, the current assay has"
+     " diagnostic limitations.", "black"),
+    ("Reproductive decision based on uncertain significant variant(s) is strongly not recommended.", "red"),
+    ("Based on the current ACMG Guidelines, this variant has been classified as pathogenic.", "black"),
+    ("Based on the current ACMG Guidelines, this variant has been classified as likely pathogenic.", "black"),
+    ("Based on the current ACMG Guidelines, this variant has been classified as uncertain significance.", "black"),
+    ("Clinical correlation is strongly recommended.", "black"),
+    ("The variants are reported to be in likely compound heterozygous state. These likely compound"
+     " heterozygous variants are strongly recommended to confirm the Cis or Trans status by parental"
+     " segregation analysis.", "black"),
+]
+
+
 LOW_COV_STYLE = ("QLabel { background:#fff7e6; border:1px solid #f59e0b; border-radius:4px; "
                  "padding:6px 10px; color:#78350f; font-size:12px; }")
 OK_COV_STYLE = ("QLabel { background:#ecfdf3; border:1px solid #22c55e; border-radius:4px; "
@@ -1236,6 +1260,7 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self._current = -1                    # variant index shown in the detail form
         self.secondary_separate = False       # the template has its own Secondary findings set
         self.additional_separate = True       # every template offers the Additional variants table
+        self.notes_shown = False              # Sanger / recommendation notes: POC / AF only
         self.fixed_result = False             # the template's result line never changes: no Result picker
         self._mane_worker: ManeWorker | None = None
         self._mane_running: set[ManeWorker] = set()   # checks not yet finished, kept alive
@@ -1342,7 +1367,7 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         pl = QVBoxLayout(self.parental_row)
         pl.setContentsMargins(0, 0, 0, 0)
         ph = QHBoxLayout(); ph.setContentsMargins(0, 0, 0, 0)
-        ph.addWidget(QLabel("Parental segregation note:"))
+        ph.addWidget(QLabel("Notes / Recommendations:"))
         ph.addStretch()
         ph.addWidget(QLabel("Color:"))
         self.f_parental_note_color = QComboBox()
@@ -1351,6 +1376,16 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.f_parental_note_color.currentIndexChanged.connect(lambda: self.changed.emit())
         ph.addWidget(self.f_parental_note_color)
         pl.addLayout(ph)
+        self.f_parental_preset = QComboBox()
+        self.f_parental_preset.addItem("— Quick pick from recommendations —", None)
+        for text, color in RECOMMENDATION_PRESETS:
+            self.f_parental_preset.addItem(text if len(text) <= 80 else text[:80] + "…", (text, color))
+            i = self.f_parental_preset.count() - 1
+            self.f_parental_preset.setItemData(i, text, Qt.ItemDataRole.ToolTipRole)
+            if color == "red":
+                self.f_parental_preset.setItemData(i, QColor("#EE0000"), Qt.ItemDataRole.ForegroundRole)
+        self.f_parental_preset.activated.connect(self._pick_recommendation)
+        pl.addWidget(self.f_parental_preset)
         self.f_parental_note = QPlainTextEdit()
         self.f_parental_note.setPlaceholderText(
             "#Parental segregation is strongly recommended and ACMG classification"
@@ -1954,10 +1989,18 @@ class VariantsPanel(ExcelDropPanel, QWidget):
     PARENTAL_DEFAULT = ("#Parental segregation is strongly recommended and ACMG classification"
                         " may change based on family segregation analysis.")
 
+    def _pick_recommendation(self, index: int):
+        item = self.f_parental_preset.itemData(index)
+        if not item:
+            return
+        text, color = item
+        self.f_parental_note.setPlainText(text)
+        self.set_parental_note_color(color)
+        self.f_parental_preset.setCurrentIndex(0)
+
     def _update_sanger_row(self):
-        has_variants = bool(self._variants)
-        self.sanger_row.setVisible(has_variants)
-        self.parental_row.setVisible(has_variants)
+        self.sanger_row.setVisible(self.notes_shown)
+        self.parental_row.setVisible(self.notes_shown)
         low_vaf = any(v.get("selected") and _vaf_lt_20(v) for v in self._variants)
         has_ad  = any(v.get("selected") and (
                           re.search(r'\bAD\b', v.get("inheritance", "")) or
@@ -3060,6 +3103,8 @@ class MainWindow(QMainWindow):
         self.variants_panel.primary_row.setVisible(
             cfg.pathogenic or cfg.variants or bool(cfg.with_variants) or bool(cfg.options))
         panel = self.variants_panel
+        panel.notes_shown = cfg.key == "WES_POC_AF"
+        panel._update_sanger_row()
         panel.additional_separate = True    # every template offers the Additional variants table
         panel.additional_title_row.setVisible(panel.additional_separate)
         panel._toggle_additional_row()

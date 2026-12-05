@@ -533,10 +533,9 @@ def _make_note_para(text: str, color: str = "black") -> "OxmlElement":
 
 
 def _insert_sanger_note(doc, data: ReportData) -> None:
-    """Insert Sanger and/or Parental notes immediately after the last
-    Variant Interpretation table — before the 'Abbreviation:' paragraph
-    that follows it, as in the reference POC/AF report.
-    Sanger goes first, Parental second. A blank note is skipped."""
+    """Sanger and/or Parental notes under the variant list table and again under
+    the Variant Interpretation table, as in the reference POC/AF report:
+    table, blank, Sanger, blank, Parental, blank."""
     def _with_hash(text: str) -> str:
         return text if text.startswith("#") else "#" + text
 
@@ -548,28 +547,43 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
         parental = _with_hash(parental)
     if not sanger and not parental:
         return
-    # Anchor: the 'Abbreviation:' paragraph; fall back to 'CNV Findings'
-    target = None
-    for p in doc.element.body.iter(qn("w:p")):
-        if _text(p).strip().lower().startswith("abbreviation:"):
-            target = p
-            break
-    if target is None:
-        for p in doc.element.body.iter(qn("w:p")):
-            if _text(p).strip().lower().startswith("cnv findings"):
-                target = p
-                break
-    if target is None:
-        return
-    # addprevious inserts immediately before target each time.
-    # Final order: sanger → blank → parental → blank → Abbreviation:
-    if sanger:
-        target.addprevious(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
-    if sanger and parental:
-        target.addprevious(_make_empty_para())
-    if parental:
-        target.addprevious(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
-    target.addprevious(_make_empty_para())
+
+    def rows_text(tbl):
+        return [[_text(tc).strip().lower() for tc in tr.findall(qn("w:tc"))]
+                for tr in tbl.findall(qn("w:tr"))]
+
+    list_tbl = interp_tbl = None
+    for tbl in doc.element.body.iterchildren(qn("w:tbl")):
+        rows = rows_text(tbl)
+        if any("sequence ontology" in r for r in rows):
+            interp_tbl = tbl                        # the last interpretation table
+        elif list_tbl is None and interp_tbl is None and rows and \
+                "gene" in rows[0] and "variant*" in rows[0]:
+            list_tbl = tbl                          # the variant list, above the interpretation
+
+    def insert_after(tbl):
+        nxt = tbl.getnext()
+        while nxt is not None and nxt.tag == qn("w:p") and not _text(nxt).strip() \
+                and nxt.find(".//" + qn("w:drawing")) is None:
+            after = nxt.getnext()
+            nxt.getparent().remove(nxt)             # template blanks: replaced by ours
+            nxt = after
+        els = [_make_empty_para()]
+        if sanger:
+            els.append(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
+        if sanger and parental:
+            els.append(_make_empty_para())
+        if parental:
+            els.append(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
+        els.append(_make_empty_para())
+        anchor = tbl
+        for el in els:
+            anchor.addnext(el)
+            anchor = el
+
+    for tbl in (list_tbl, interp_tbl):
+        if tbl is not None:
+            insert_after(tbl)
 
 
 def _insert_mcc_status(doc, data: ReportData) -> None:
