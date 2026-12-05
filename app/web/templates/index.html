@@ -1545,9 +1545,11 @@ async function onTemplateChange(key, force=false) {
   $('mcc-tab-btn').style.display = G.mccOn ? '' : 'none';
   if (!G.mccOn && G.activeTab === 'mcc') switchTab('patient');
 
-  // Primary variant list title row (shown for pathogenic templates)
+  // Primary variant list title row: shown for pathogenic templates, and also for
+  // any option-based template (result choices) so the title is ready before the
+  // user picks a result that produces a variant table.
   const priRow = $('primary-title-row');
-  priRow.style.display = (info.pathogenic && info.variants) ? 'flex' : 'none';
+  priRow.style.display = (info.pathogenic || info.variants || info.options.length) ? 'flex' : 'none';
   $('additional-title-row').style.display = hasAdditionalTable() ? 'flex' : 'none';
   toggleAdditionalText();
 
