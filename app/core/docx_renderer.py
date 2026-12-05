@@ -533,8 +533,9 @@ def _make_note_para(text: str, color: str = "black") -> "OxmlElement":
 
 
 def _insert_sanger_note(doc, data: ReportData) -> None:
-    """Insert Sanger and/or Parental notes immediately before the 'CNV Findings'
-    heading (after both the variant list table and the Variant Interpretation table).
+    """Insert Sanger and/or Parental notes immediately after the last
+    Variant Interpretation table — before the 'Abbreviation:' paragraph
+    that follows it, as in the reference POC/AF report.
     Sanger goes first, Parental second. A blank note is skipped."""
     def _with_hash(text: str) -> str:
         return text if text.startswith("#") else "#" + text
@@ -547,15 +548,21 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
         parental = _with_hash(parental)
     if not sanger and not parental:
         return
+    # Anchor: the 'Abbreviation:' paragraph; fall back to 'CNV Findings'
     target = None
     for p in doc.element.body.iter(qn("w:p")):
-        if _text(p).strip().lower().startswith("cnv findings"):
+        if _text(p).strip().lower().startswith("abbreviation:"):
             target = p
             break
     if target is None:
+        for p in doc.element.body.iter(qn("w:p")):
+            if _text(p).strip().lower().startswith("cnv findings"):
+                target = p
+                break
+    if target is None:
         return
     # addprevious inserts immediately before target each time.
-    # Final order: sanger → blank → parental → blank → CNV Findings heading
+    # Final order: sanger → blank → parental → blank → Abbreviation:
     if sanger:
         target.addprevious(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
     if sanger and parental:
