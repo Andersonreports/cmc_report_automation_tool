@@ -14,7 +14,7 @@ import traceback
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, jsonify, request, send_file
 
 from ..config.templates import (DEFAULT_TEMPLATE, REVIEWERS, TEMPLATES, effective,
                                 get_template, option_values, template_options)
@@ -26,7 +26,6 @@ from ..core.models import PatientInfo, ReportData, today_str
 from ..core.report_builder import build_report, docx_to_pdf, render_docx
 
 app = Flask(__name__, template_folder="templates")
-app.config["TEMPLATES_AUTO_RELOAD"] = True
 
 
 @app.after_request
@@ -66,10 +65,17 @@ def _deferred_rmtree(path: str, delay: int = 60) -> None:
     threading.Timer(delay, lambda: shutil.rmtree(path, ignore_errors=True)).start()
 
 
+_INDEX_PATH = os.path.join(os.path.dirname(__file__), "templates", "index.html")
+
 @app.route("/")
 def index():
-    resp = app.make_response(render_template("index.html"))
-    resp.headers["Cache-Control"] = "no-store"
+    with open(_INDEX_PATH, encoding="utf-8") as f:
+        html = f.read()
+    resp = app.make_response(html)
+    resp.headers["Content-Type"] = "text/html; charset=utf-8"
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    resp.headers["Pragma"] = "no-cache"
+    resp.headers["Expires"] = "0"
     return resp
 
 
