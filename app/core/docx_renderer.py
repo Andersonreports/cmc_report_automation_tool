@@ -555,13 +555,14 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
     if target is None:
         return
     # addprevious inserts immediately before target each time.
-    # Final order: sanger → blank → parental → CNV Findings heading
+    # Final order: sanger → blank → parental → blank → CNV Findings heading
     if sanger:
         target.addprevious(_make_note_para(sanger, getattr(data, "sanger_note_color", "red")))
     if sanger and parental:
         target.addprevious(_make_empty_para())
     if parental:
         target.addprevious(_make_note_para(parental, getattr(data, "parental_note_color", "black")))
+    target.addprevious(_make_empty_para())
 
 
 def _insert_mcc_status(doc, data: ReportData) -> None:
