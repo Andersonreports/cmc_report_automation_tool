@@ -67,6 +67,10 @@ def _cell_text(cell) -> str:
         v = int(v)
     if isinstance(v, float) and "%" in (cell.number_format or ""):
         return f"{v * 100:.2f} %"
+    if isinstance(v, float):
+        # Avoid exposing IEEE 754 imprecision (e.g. 96.47999999... instead of 96.48)
+        formatted = f"{v:.10g}"
+        return " ".join(formatted.split())
     return " ".join(str(v).split())
 
 
@@ -116,7 +120,12 @@ def _reads(text: str) -> str:
 def _q30(text: str) -> str:
     """'96.34' or '96.34%' or '-96.34%' -> '96.34 %'."""
     m = re.search(r"\d+(\.\d+)?", text)
-    return f"{m.group(0)} %" if m else text
+    if not m:
+        return text
+    try:
+        return f"{round(float(m.group(0)), 2):.2f} %"
+    except ValueError:
+        return f"{m.group(0)} %"
 
 
 def build_data(row: BulkRow, template_key: str, reviewer: str, report_date: str):

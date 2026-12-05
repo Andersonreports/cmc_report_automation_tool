@@ -311,5 +311,8 @@ def fetch_qc(pin: str, timeout: int = 45) -> dict[str, str] | None:
     # The sheet writes Q30 as "-95.85%"; the report shows "95.85 %".
     q30 = re.search(r"\d+(\.\d+)?", cells.get(_norm("Q30")) or "")
     if q30:
-        out["q30"] = f"{q30.group(0)} %"
+        try:
+            out["q30"] = f"{round(float(q30.group(0)), 2):.2f} %"
+        except ValueError:
+            out["q30"] = f"{q30.group(0)} %"
     return out or None
