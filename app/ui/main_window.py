@@ -1959,7 +1959,9 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.sanger_row.setVisible(has_variants)
         self.parental_row.setVisible(has_variants)
         low_vaf = any(v.get("selected") and _vaf_lt_20(v) for v in self._variants)
-        has_ad  = any(v.get("selected") and "dominant" in v.get("inheritance", "").lower()
+        has_ad  = any(v.get("selected") and (
+                          re.search(r'\bAD\b', v.get("inheritance", "")) or
+                          "dominant" in v.get("inheritance", "").lower())
                       for v in self._variants)
         if low_vaf and not self.f_sanger_note.toPlainText().strip():
             self.f_sanger_note.setPlainText(self.SANGER_DEFAULT)

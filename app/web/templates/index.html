@@ -922,7 +922,9 @@ const SANGER_DEFAULT_TEXT = "#Sanger sequencing is strongly recommended to rule 
 const PARENTAL_DEFAULT_TEXT = "#Parental segregation is strongly recommended and ACMG classification may change based on family segregation analysis.";
 
 function isAD(v) {
-  return /autosomal\s*dominant/i.test(v.inheritance || '');
+  const inh = (v.inheritance || '').trim();
+  // Match both the code "AD" and the full text "Autosomal Dominant"
+  return /\bAD\b/.test(inh) || /autosomal\s*dominant/i.test(inh);
 }
 
 function updateSangerNote() {
