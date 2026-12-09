@@ -1444,6 +1444,61 @@ def _is_secondary(v: dict) -> bool:
     return vr.is_secondary(v)
 
 
+_NO_PATHO_NOTE1 = ("*Genetic test results are based on the recommendation of American "
+                   "college of Medical Genetics [1].")
+_NO_PATHO_NOTE2 = ("No other variant that warrants to be reported for the given clinical "
+                   "indication was identified.")
+
+
+def _insert_no_patho_notes(doc) -> None:
+    """Insert the two footnote lines under the result box for a no-pathogenic report.
+    Skips if the lines already exist (e.g. whole_exome_mito.docx has them baked in).
+    Not called when additional variants are present — _strip_variant_section is only
+    reached when zero variants are selected."""
+    for p in doc.element.body.iter(qn("w:p")):
+        t = "".join(r.text or "" for r in p.iter(qn("w:t"))).strip()
+        if t.startswith(("*Genetic test results", "No other variant")):
+            return
+    cnv = None
+    for p in doc.element.body.iterchildren(qn("w:p")):
+        if _text(p).strip().lower().startswith("cnv findings"):
+            cnv = p
+            break
+    if cnv is None:
+        return
+
+    def _note_p(text: str) -> "OxmlElement":
+        p_el = OxmlElement("w:p")
+        ppr = OxmlElement("w:pPr")
+        style_el = OxmlElement("w:pStyle")
+        style_el.set(qn("w:val"), "Normal")
+        spacing = OxmlElement("w:spacing")
+        spacing.set(qn("w:before"), "0")
+        spacing.set(qn("w:after"), "0")
+        ppr.append(style_el)
+        ppr.append(spacing)
+        p_el.append(ppr)
+        r = OxmlElement("w:r")
+        rpr = OxmlElement("w:rPr")
+        sz = OxmlElement("w:sz")
+        sz.set(qn("w:val"), "18")   # 9 pt
+        szcs = OxmlElement("w:szCs")
+        szcs.set(qn("w:val"), "18")
+        rpr.append(sz)
+        rpr.append(szcs)
+        r.append(rpr)
+        t_el = OxmlElement("w:t")
+        t_el.text = text
+        t_el.set(qn("xml:space"), "preserve")
+        r.append(t_el)
+        p_el.append(r)
+        return p_el
+
+    # Insert line1 first, then line2 (each addprevious goes right before CNV)
+    cnv.addprevious(_note_p(_NO_PATHO_NOTE1))
+    cnv.addprevious(_note_p(_NO_PATHO_NOTE2))
+
+
 def _strip_variant_section(doc, result_tag: str = "") -> None:
     """Remove the entire variant section (list heading, results table, interpretation,
     notes) from a pathogenic template that was used for its banner layout only.
@@ -1465,7 +1520,10 @@ def _strip_variant_section(doc, result_tag: str = "") -> None:
         el.getparent().remove(el)
         el = nxt
     from . import variants as vr
-    _set_banner(doc, result_tag if result_tag in dict(vr.RESULT_TAGS) else "none")
+    effective = result_tag if result_tag in dict(vr.RESULT_TAGS) else "none"
+    _set_banner(doc, effective)
+    if effective in ("none", "no_pathogenic_detected"):
+        _insert_no_patho_notes(doc)
 
 
 def _fill_variants(doc, data: ReportData):
