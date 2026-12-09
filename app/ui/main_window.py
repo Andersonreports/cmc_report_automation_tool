@@ -629,11 +629,24 @@ class GeneTableEditor(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.itemChanged.connect(lambda *_: self._changed())
         # Genes under 90% coverage, above the table so they show without scrolling
+        low_cov_row = QHBoxLayout()
+        low_cov_row.setContentsMargins(0, 0, 0, 0)
+        low_cov_row.setSpacing(8)
         self._low_cov_label = QLabel()
         self._low_cov_label.setWordWrap(True)
         self._low_cov_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self._low_cov_label.hide()
-        lay.addWidget(self._low_cov_label)
+        low_cov_row.addWidget(self._low_cov_label, 1)
+        self._del_all_low_btn = QPushButton("Delete all low-coverage genes")
+        self._del_all_low_btn.setCursor(Qt.PointingHandCursor)
+        self._del_all_low_btn.setStyleSheet(
+            "QPushButton { font-size:11px; padding:3px 10px; background:#fef3c7; "
+            "border:1px solid #f59e0b; border-radius:4px; color:#78350f; } "
+            "QPushButton:hover { background:#fde68a; }")
+        self._del_all_low_btn.clicked.connect(self._delete_all_low_cov)
+        self._del_all_low_btn.hide()
+        low_cov_row.addWidget(self._del_all_low_btn)
+        lay.addLayout(low_cov_row)
         lay.addWidget(self.table, 1)
 
     def genes(self) -> list[tuple[str, str]]:
@@ -686,6 +699,28 @@ class GeneTableEditor(QWidget):
         self.status.setStyleSheet("color:#b35c00;")
         self._changed()
 
+    def _delete_all_low_cov(self):
+        low_rows = [r for r in range(self.table.rowCount())
+                    if (v := _cov_value((self.table.item(r, 1) or QTableWidgetItem()).text()))
+                    is not None and v < 90]
+        if not low_rows:
+            return
+        n = len(low_rows)
+        reply = QMessageBox.question(
+            self, "Delete low-coverage genes",
+            f"Delete {n} gene{'s' if n != 1 else ''} with <90% coverage? This cannot be undone.",
+            QMessageBox.Yes | QMessageBox.No)
+        if reply != QMessageBox.Yes:
+            return
+        for row in reversed(low_rows):
+            self.table.removeRow(row)
+        for r in range(self.table.rowCount()):
+            btn = self.table.cellWidget(r, 2)
+            if btn:
+                btn.clicked.disconnect()
+                btn.clicked.connect(lambda _=False, r=r: self._delete_gene(r))
+        self._changed()
+
     def _changed(self):
         all_genes = self.genes()
         self.count.setText(f"{len(all_genes)} genes")
@@ -694,6 +729,7 @@ class GeneTableEditor(QWidget):
         label = self._low_cov_label
         if not all_genes:
             label.hide()
+            self._del_all_low_btn.hide()
         elif low:
             names = ", ".join(f"{g} ({round(v, 2):g}%)" for g, v in low)
             n = len(all_genes)
@@ -701,10 +737,12 @@ class GeneTableEditor(QWidget):
             label.setText(f"⚠ {len(low)} of {n} gene{'s' if n != 1 else ''} "
                           f"with <90% coverage: {names}")
             label.show()
+            self._del_all_low_btn.show()
         else:
             label.setStyleSheet(OK_COV_STYLE)
             label.setText("✓ All genes ≥90% coverage")
             label.show()
+            self._del_all_low_btn.hide()
         self.changed.emit()
 
     def paste(self):
@@ -2092,6 +2130,7 @@ class VariantsPanel(ExcelDropPanel, QWidget):
                 self._sync_omim_to_disease()
             elif key == "inheritance":
                 v["inheritance_manual"] = bool(text.strip())
+                self._update_sanger_row()
             elif key == "omim_id":
                 self._refresh_disease()
             if key == "evidence":       # typed by hand: stop auto-filling (until cleared)
