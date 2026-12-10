@@ -188,26 +188,57 @@ def read_variants(path: str) -> list[dict]:
 _INH_CODE = {"autosomal dominant": "AD", "autosomal recessive": "AR"}
 
 
+# One phenotype of genemap2's Phenotypes column: "Usher syndrome, type 1B, 276900 (3),
+# Autosomal recessive". The HPO-built file has "Gene-disease association" as the name.
+_GENEMAP_PHENO = re.compile(r"^\s*(.*?),\s*(\d{6})\s*\(\d\)(?:,\s*(.*))?$")
+_NO_NAME = "gene-disease association"
+
+
 @lru_cache(maxsize=1)
-def _genemap() -> dict[str, list[tuple[str, str]]]:
-    """Gene symbol -> its OMIM phenotypes as (number, inheritance code), ascending,
-    from the bundled omim_genemap2.txt. Empty if the file is missing."""
+def _genemap() -> dict[str, list[tuple[str, str, str]]]:
+    """Gene symbol -> its OMIM phenotypes as (number, inheritance code, name),
+    ascending, from the bundled omim_genemap2.txt. The name is OMIM's gene-specific
+    phenotype name ("Usher syndrome, type 1B"), "" when the file doesn't carry it.
+    Reads both OMIM's own genemap2.txt and the HPO-built one. Empty if missing."""
     from .os_utils import resource_path
-    out: dict[str, list[tuple[str, str]]] = {}
+    out: dict[str, list[tuple[str, str, str]]] = {}
+    alias: dict[str, list[tuple[str, str, str]]] = {}
     try:
         with open(resource_path("app", "data", "omim_genemap2.txt"), encoding="utf-8") as f:
             for line in f:
                 if line.startswith("#"):
                     continue
                 cols = line.rstrip("\n").split("\t")
-                if len(cols) > 12 and cols[6].strip():
-                    pheno = {m[0]: _INH_CODE.get(m[1].strip().lower(), "") for m in
-                             re.findall(r"association, (\d+) \(\d\), ([^;]*)", cols[12])}
-                    if pheno:
-                        out[cols[6].strip().upper()] = sorted(pheno.items())
+                if len(cols) <= 12:
+                    continue
+                # OMIM's file: the approved symbol is col 8 and Gene Symbols (col 6)
+                # lists aliases too; the HPO-built file has the one symbol in col 6.
+                approved = cols[8].strip().upper()
+                symbols = [s.strip().upper() for s in cols[6].split(",") if s.strip()]
+                if not approved and not symbols:
+                    continue
+                pheno: dict[str, tuple[str, str]] = {}
+                for part in cols[12].split(";"):
+                    m = _GENEMAP_PHENO.match(part)
+                    if not m:
+                        continue
+                    name, num, inh = m.group(1).strip(), m.group(2), (m.group(3) or "")
+                    if name.lower() == _NO_NAME:
+                        name = ""
+                    code = _INH_CODE.get(inh.strip().lower(), "")
+                    if num not in pheno or (name and not pheno[num][1]):
+                        pheno[num] = (code, name)
+                if pheno:
+                    rows = sorted((n, c, nm) for n, (c, nm) in pheno.items())
+                    if approved:
+                        out[approved] = rows
+                    else:
+                        out[symbols[0]] = rows
+                    for s in symbols:
+                        alias.setdefault(s, rows)
     except OSError:
         pass
-    return out
+    return {**alias, **out}         # an approved symbol wins over another gene's alias
 
 
 @lru_cache(maxsize=1)
@@ -241,27 +272,45 @@ def _omim_phenotypes(v: dict) -> tuple[list[str], list[str], list[str]]:
     sheet_ids = [i for i in re.split(r"[,\s]+", v.get("omim_id", "")) if i.isdigit()]
     titles = [t.strip() for t in re.split(r",(?! )", v.get("omim_title", "")) if t.strip()]
     known = _genemap().get(v.get("gene", "").strip().upper())
-    ids = [i for i, _ in known] if known else sheet_ids
-    inh = [c for _, c in known] if known else [""] * len(ids)
-    if len(titles) == len(ids):
-        return ids, titles, inh
+    ids = [i for i, _, _ in known] if known else sheet_ids
+    inh = [c for _, c, _ in known] if known else [""] * len(ids)
+    # OMIM's gene-specific name ("Usher syndrome, type 1B") beats the sheet's, which is
+    # the OMIM entry's title ("USHER SYNDROME, TYPE I") and drops the subtype.
+    names = [nm for _, _, nm in known] if known else [""] * len(ids)
     if len(titles) == len(sheet_ids):       # same order as the sheet's own ids
         by_id = dict(zip(sheet_ids, titles))
-        return ids, [by_id.get(i, "") for i in ids], inh
-    return ids, [""] * len(ids), inh
+        sheet = [by_id.get(i, "") for i in ids]
+    elif len(titles) == len(ids):
+        sheet = titles
+    else:
+        sheet = [""] * len(ids)
+    return ids, [nm or t for nm, t in zip(names, sheet)], inh
+
+
+_LETTER_AFTER = ("type", "subtype", "group", "factor", "vitamin", "complex", "class", "protein")
 
 
 def _disease_name(title: str) -> str:
     """'BREAST-OVARIAN CANCER, FAMILIAL, SUSCEPTIBILITY TO, 2; BROVCA2' ->
-    '{Breast-ovarian cancer, familial, 2}' (OMIM braces mark susceptibility)."""
+    '{Breast-ovarian cancer, familial, 2}' (OMIM braces mark susceptibility).
+    A name from OMIM's genemap ('Usher syndrome, type 1B') is already in OMIM's own
+    case and braces, and is kept as it is."""
     name = title.split(";")[0].strip()
+    if re.search(r"[a-z]", name):
+        return name.lstrip("?").strip()
     braces = bool(re.search(r",\s*SUSCEPTIBILITY TO(?=,|$)", name, re.I))
     name = re.sub(r",\s*SUSCEPTIBILITY TO(?=,|$)", "", name, flags=re.I)
     words = []
-    for w in name.split():              # keep 1A / D1 / III as they are, and "type I"
-        roman = re.fullmatch(r"[IVX]{2,}", w) or (
-            re.fullmatch(r"[IVX]", w) and words and words[-1] == "type")
-        words.append(w if re.search(r"\d", w) or roman else w.lower())
+    for w in name.split():
+        prev = words[-1].rstrip(",") if words else ""
+        # Kept as they are: 1A / D1 / III, and after these words a roman numeral or
+        # letter: "type IB", "type A", "group C", "factor V", "vitamin A", "complex I".
+        keep = (re.search(r"\d", w) or re.fullmatch(r"[IVX]{2,},?", w) or (
+            re.fullmatch(r"(?:[IVX]+[A-Z]?|[A-Z]),?", w) and prev in _LETTER_AFTER))
+        if not keep and re.match(r"[XY]-LINKED", w):
+            w = w[0] + w[1:].lower()                # "X-linked", as OMIM writes it
+            keep = True
+        words.append(w if keep else w.lower())
     name = " ".join(words)
     name = name[:1].upper() + name[1:]
     return f"{{{name}}}" if braces else name
