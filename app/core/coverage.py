@@ -21,6 +21,22 @@ def parse_gene_panel(text: str) -> list[str]:
     return genes
 
 
+def format_coverage(value) -> str:
+    """A coverage % as the reports write it: at most 2 decimals, trailing zeros
+    dropped ('99.04866426336211' -> '99.05', '96.10' -> '96.1', '100' -> '100.0').
+    A gene short of full coverage never shows as 100 ('99.999' -> '99.99').
+    Text that isn't a number is kept as it is."""
+    text = str(value if value is not None else "").strip()
+    try:
+        num = float(text.rstrip("%").strip())
+    except ValueError:
+        return text
+    rounded = round(num, 2)
+    if num < 100 <= rounded:
+        rounded = 99.99
+    return str(rounded)
+
+
 def parse_coverage_csv(csv_bytes: bytes | str) -> dict[str, str]:
     """Parse a coverage CSV and return {GENE_NAME_UPPER: coverage_pct}.
 
@@ -65,7 +81,7 @@ def parse_coverage_csv(csv_bytes: bytes | str) -> dict[str, str]:
         if len(row) <= limit:
             continue
         gene = row[gene_col].strip()
-        coverage = row[cov_col].strip()
+        coverage = format_coverage(row[cov_col])
         if gene:
             result[gene.upper()] = coverage
     return result

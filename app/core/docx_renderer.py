@@ -34,6 +34,7 @@ from docx.opc.constants import RELATIONSHIP_TYPE as _RT
 from docx.text.paragraph import Paragraph
 
 from ..config.templates import REVIEWERS, effective, get_template, option_values
+from .coverage import format_coverage
 from .models import ReportData
 from .os_utils import resource_path
 
@@ -1153,7 +1154,7 @@ def _fill_gene_table(doc, data: ReportData, blank_unused: bool = True):
             # Unused cells in the last row are left empty.
             gene, cov = chunk[i] if i < len(chunk) else ("", "")
             _set_text(tcs[2 * i].find(qn("w:p")), gene)
-            _set_text(tcs[2 * i + 1].find(qn("w:p")), cov)
+            _set_text(tcs[2 * i + 1].find(qn("w:p")), format_coverage(cov) if cov else "")
         tbl.append(tr)
 
 
