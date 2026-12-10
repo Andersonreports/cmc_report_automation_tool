@@ -160,6 +160,12 @@ label.req::after{content:" *";color:var(--warn)}
 .other-choice .other-input{display:none}
 .other-choice.is-other .other-input{display:block}
 .other-choice.is-other .other-select{display:none}
+/* A value picked from the list stays editable as text; the button opens the list again. */
+.other-choice .other-list{display:none;position:absolute;right:1px;top:1px;bottom:1px;width:30px;border:none;
+  border-left:1px solid #e2e8f0;background:transparent;cursor:pointer;color:#64748b;font-size:12px;border-radius:0 6px 6px 0}
+.other-choice .other-list:hover{background:#f1f5f9;color:#0f766e}
+.other-choice.editable.is-other .other-list{display:block}
+.other-choice.editable.is-other .other-input{padding-right:36px}
 .date-field{position:relative}
 .date-field input[type=text]{width:100%;padding-right:42px}
 .date-field .date-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
@@ -871,11 +877,28 @@ function showLoading(show) {
 // ============================================================
 // OTHER-CHOICE WIDGET
 // ============================================================
-function initOtherChoice(containerId, options, placeholder) {
+// editable: a value picked from the list goes into the text box, where it can be
+// changed (e.g. a hospital's branch); the ▾ button opens the list again.
+function initOtherChoice(containerId, options, placeholder, editable = false) {
   const c = $(containerId);
   const sel = c.querySelector('.other-select');
   const inp = c.querySelector('.other-input');
   inp.placeholder = placeholder || 'Type the value';
+  if (editable) {
+    c.classList.add('editable');
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'other-list'; btn.textContent = '▾';
+    btn.title = 'Choose from the list';
+    btn.addEventListener('mousedown', e => e.preventDefault());   // keep the typed text
+    btn.addEventListener('click', () => {
+      const v = inp.value.trim();
+      c.classList.remove('is-other');
+      sel.value = [...sel.options].some(o => o.value === v && v) ? v : '';
+      sel.focus();
+      try { sel.showPicker(); } catch (_) {}
+    });
+    c.appendChild(btn);
+  }
   options.forEach(o => {
     const opt = document.createElement('option');
     opt.value = o; opt.textContent = o;
@@ -889,6 +912,9 @@ function initOtherChoice(containerId, options, placeholder) {
     if (sel.value === '__other__') {
       c.classList.add('is-other');
       inp.value = ''; inp.focus();
+    } else if (editable && sel.value) {
+      c.classList.add('is-other');
+      inp.value = sel.value;
     }
     schedulePreview();
   });
@@ -915,7 +941,11 @@ function setOtherChoice(containerId, value) {
   const inp = c.querySelector('.other-input');
   value = (value || '').trim();
   const found = [...sel.options].find(o => o.value === value && o.value !== '__other__');
-  if (found) {
+  if (c.classList.contains('editable')) {      // the value, editable, or the list when blank
+    sel.value = found ? value : (value ? '__other__' : '');
+    inp.value = value;
+    c.classList.toggle('is-other', !!value);
+  } else if (found) {
     sel.value = value;
     c.classList.remove('is-other');
   } else {
@@ -2826,9 +2856,9 @@ async function initApp() {
     initRecPicker();
 
     // Other-choice widgets
-    initOtherChoice('oc-hospital', init.patient_choices.hospital, 'Type the hospital / clinic name');
-    initOtherChoice('oc-referring_clinician', init.patient_choices.referring_clinician, 'Type the clinician name');
-    initOtherChoice('oc-specimen', init.patient_choices.specimen, 'Type the specimen');
+    initOtherChoice('oc-hospital', init.patient_choices.hospital, 'Type the hospital / clinic name', true);
+    initOtherChoice('oc-referring_clinician', init.patient_choices.referring_clinician, 'Type the clinician name', true);
+    initOtherChoice('oc-specimen', init.patient_choices.specimen, 'Type the specimen', true);
 
     // Result tags
     const rtSel = $('f-result_tag');

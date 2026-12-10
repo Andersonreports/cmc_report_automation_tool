@@ -214,57 +214,43 @@ class StableCombo(QComboBox):
 
 
 class OtherChoiceBox(ChoiceBox):
-    """Dropdown whose last entry is 'Other': choosing it turns the box into a
-    text field for a name that isn't in the list. 'Other' itself is never
-    returned as the value."""
+    """Dropdown with a text field: a name picked from the list goes into the field
+    and can still be changed there (e.g. a hospital's branch); the last entry,
+    'Other', clears it to type a name that isn't in the list. 'Other' itself is
+    never returned as the value."""
     OTHER = "Other"
 
     def __init__(self, options: list[str], placeholder: str = "Type the value"):
         QComboBox.__init__(self)
         self._options = list(options)
-        self._placeholder = placeholder
         self.addItems(self._options + [self.OTHER])
         self.setFocusPolicy(Qt.StrongFocus)
         self.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.setMinimumContentsLength(12)
-        self.activated.connect(self._chosen)
-        self.currentTextChanged.connect(lambda *_: self.textChanged.emit(self.text()))
-        self._set_other("")
-
-    def _set_other(self, value: str):
-        self.blockSignals(True)
-        self.setCurrentIndex(self.count() - 1)
         self.setEditable(True)
-        self.lineEdit().setPlaceholderText(self._placeholder)
-        self.lineEdit().setText(value)
-        self.blockSignals(False)
-        self.textChanged.emit(self.text())
+        self.setInsertPolicy(QComboBox.NoInsert)      # typed names don't join the list
+        self.lineEdit().setPlaceholderText(placeholder)
+        self.activated.connect(self._chosen)
+        self.lineEdit().textChanged.connect(lambda *_: self.textChanged.emit(self.text()))
+        self.setText("")
 
     def _chosen(self, index: int):
         if index == self.count() - 1:          # "Other": type a name
-            self._set_other("")
+            self.lineEdit().clear()
             self.lineEdit().setFocus()
-        else:
-            self.setEditable(False)
-            self.setCurrentIndex(index)
-            self.textChanged.emit(self.text())
 
     def text(self) -> str:
-        if self.isEditable():
-            value = self.lineEdit().text().strip()
-            return "" if value == self.OTHER else value
-        return self.currentText()
+        value = self.lineEdit().text().strip()
+        return "" if value == self.OTHER else value
 
     def setText(self, value: str):
         value = (value or "").strip()
-        if value in self._options:
-            self.blockSignals(True)
-            self.setEditable(False)
-            self.setCurrentIndex(self._options.index(value))
-            self.blockSignals(False)
-            self.textChanged.emit(value)
-        else:
-            self._set_other(value)             # blank or a name not in the list
+        self.blockSignals(True)
+        self.setCurrentIndex(self._options.index(value) if value in self._options
+                             else self.count() - 1)
+        self.lineEdit().setText(value)         # blank, a listed name or one typed earlier
+        self.blockSignals(False)
+        self.textChanged.emit(value)
 
 
 def calendar_icon() -> QIcon:
