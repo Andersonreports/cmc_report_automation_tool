@@ -3020,7 +3020,10 @@ class MainWindow(QMainWindow):
     def _required(self, step: int) -> list[tuple[QWidget, str]]:
         """A step's required boxes and their text: (the box to outline, text)."""
         if step == 0:
-            keys = PATIENT_GROUP + SAMPLE_GROUP
+            # Hospital/Clinic and Referring Clinician may be left blank: the
+            # report then leaves their boxes out of the patient table.
+            keys = tuple(k for k in PATIENT_GROUP + SAMPLE_GROUP
+                         if k not in ("hospital", "referring_clinician"))
             cfg = self._cfg()
             if not cfg.hospital_row:
                 keys = tuple(k for k in keys if k != "hospital")

@@ -129,6 +129,7 @@ def _fill_patient(doc, data: ReportData):
                      else _text(p).split(":")[0].strip())
             value = (getattr(data.patient, attr, "") or "").strip()
             _set_text(p, f"{label}: {value}")
+    _drop_blank_boxes(table, data)
     if _cfg(data).own_styles:
         return                      # the template's own padding and indents stay
     # No paragraph indentation or spacing inside the demography table; the gap
@@ -163,6 +164,54 @@ def _fill_patient(doc, data: ReportData):
             if total > 0:
                 cols[0].set(qn("w:w"), str(int(total * 0.6)))
                 cols[1].set(qn("w:w"), str(int(total * 0.4)))
+
+
+# Boxes left out of the patient table when no value was given for them.
+_OPTIONAL_BOXES = {"Hospital/Clinic": "hospital", "Referring Clinician": "referring_clinician"}
+
+
+def _drop_blank_boxes(table, data: ReportData) -> None:
+    """Take the Hospital/Clinic and Referring Clinician boxes out of the patient
+    table when they were left blank: the boxes below them in the same column move
+    up, and a row left with no labelled box is removed."""
+    blank = {label for label, attr in _OPTIONAL_BOXES.items()
+             if not (getattr(data.patient, attr, "") or "").strip()}
+    if not blank:
+        return
+    tbl = table._tbl
+    rows = tbl.findall(qn("w:tr"))
+    grid = [tr.findall(qn("w:tc")) for tr in rows]
+    if not grid or len({len(r) for r in grid}) != 1:
+        return                              # merged or uneven cells: leave as is
+
+    def label(tc):
+        return "".join(_text(p) for p in tc.findall(qn("w:p"))).split(":")[0].strip()
+
+    changed = False
+    for c in range(len(grid[0])):
+        column = [r[c] for r in grid]
+        if not any(label(tc) in blank for tc in column):
+            continue
+        changed = True
+        contents = [tc.findall(qn("w:p")) for tc in column]
+        kept = [ps for tc, ps in zip(column, contents)
+                if label(tc) and label(tc) not in blank]
+        template_p = contents[0][0]
+        for tc, ps in zip(column, contents):
+            for p in ps:
+                tc.remove(p)
+        for i, tc in enumerate(column):
+            if i < len(kept):
+                for p in kept[i]:
+                    tc.append(p)
+            else:
+                empty = copy.deepcopy(template_p)
+                _set_text(empty, "")
+                tc.append(empty)
+    if changed:
+        for tr, tcs in zip(rows, grid):
+            if not any(label(tc) for tc in tcs):
+                tbl.remove(tr)
 
 
 def _fill_history(doc, data: ReportData):

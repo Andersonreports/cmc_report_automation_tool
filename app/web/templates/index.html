@@ -448,14 +448,14 @@ label.req::after{content:" *";color:var(--warn)}
               <input type="text" id="f-gender" placeholder="Female">
             </div>
             <div class="form-group">
-              <label class="req">Referring clinician</label>
+              <label>Referring clinician</label>
               <div class="other-choice" id="oc-referring_clinician">
                 <select class="other-select"><option value="">— Select —</option></select>
                 <input type="text" class="other-input" placeholder="Type the clinician name">
               </div>
             </div>
             <div class="form-group full">
-              <label class="req">Hospital / clinic</label>
+              <label>Hospital / clinic</label>
               <div class="other-choice" id="oc-hospital">
                 <select class="other-select"><option value="">— Select —</option></select>
                 <input type="text" class="other-input" placeholder="Type the hospital / clinic name">
@@ -1030,8 +1030,8 @@ const STEP_META = {
   mcc:      { name: 'MCC (maternal cell contamination)' },
 };
 const STEP_REQ = {
-  patient: [['f-patient_id','Patient ID'],['f-age','Age'],['f-gender','Gender'],['oc-referring_clinician','Referring clinician'],
-            ['oc-hospital','Hospital / clinic'],['f-sample_number','Sample number'],['oc-specimen','Specimen'],
+  patient: [['f-patient_id','Patient ID'],['f-age','Age'],['f-gender','Gender'],
+            ['f-sample_number','Sample number'],['oc-specimen','Specimen'],
             ['f-collection_date','Collection date'],['f-received_date','Received date'],['f-report_date','Report date']],
   report:  [['f-clinical_history','Clinical history'],['f-total_reads','Total read generated'],['f-q30','Data ≥ Q30']],
 };
