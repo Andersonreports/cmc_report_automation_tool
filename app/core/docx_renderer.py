@@ -589,8 +589,8 @@ def _insert_sanger_note(doc, data: ReportData) -> None:
     def _with_hash(text: str) -> str:
         return text if text.startswith("#") else "#" + text
 
-    sanger = data.sanger_note.strip()
-    parental = data.parental_note.strip()
+    sanger = data.sanger_note.strip() if getattr(data, "sanger_note_on", True) else ""
+    parental = data.parental_note.strip() if getattr(data, "parental_note_on", True) else ""
     if sanger:
         sanger = _with_hash(sanger)
     if parental:
@@ -3130,7 +3130,43 @@ def _title_size(doc, points: int = 16):
         break
 
 
-def _result_tag_size(doc, points: int = 11):
+def _custom_result_line(doc, data: ReportData) -> str:
+    """The user's edited Result line wording (result_text) in place of the picked
+    line's own, keeping its colour and box. '<gene>' / '{gene}' become the ticked
+    genes, in italics. Returns the text written, '' when there is none."""
+    from . import variants as vr
+    text = (getattr(data, "result_text", "") or "").strip().replace("<gene>", "{gene}")
+    if not text or _cfg(data).fixed_result:
+        return ""
+    genes = ", ".join(dict.fromkeys(v.get("gene", "") for v in data.variants
+                                    if v.get("selected") and v.get("gene")))
+    starts = tuple(t.split("{gene}")[0].strip().lower() for _, t in vr.RESULT_TAGS)
+    for p in list(doc.element.body.iter(qn("w:p"))):
+        line = _text(p).strip().lower()
+        if not line or p.getparent().tag != qn("w:txbxContent"):
+            continue
+        if not (line.startswith(starts) or (line.startswith("no pathogenic") and "causative" in line)):
+            continue
+        runs = [r for r in p.iterchildren(qn("w:r")) if r.find(qn("w:t")) is not None]
+        if not runs:
+            continue
+        for r in runs[1:]:
+            p.remove(r)
+        first = runs[0]
+        for t in first.findall(qn("w:t"))[1:]:
+            first.remove(t)
+        Run(first, None).italic = False
+        if "{gene}" in text:
+            head, tail = text.split("{gene}", 1)
+            _split_run(first, [(head, False), (genes, True), (tail.replace("{gene}", genes), False)])
+        else:
+            t = first.find(qn("w:t"))
+            t.text = text
+            t.set(qn("xml:space"), "preserve")
+    return text.replace("{gene}", genes)
+
+
+def _result_tag_size(doc, points: int = 11, custom: str = ""):
     """The boxed result line ('No pathogenic or likely pathogenic variant(s)
     causative of ...' / 'Pathogenic variant related to ...') in one size; the templates mix 9, 9.5 and 10 pt."""
     from . import variants as vr
@@ -3138,6 +3174,8 @@ def _result_tag_size(doc, points: int = 11):
     # Every Result pick (text before any {gene} placeholder), so all of them
     # get the same size and the centred, fitted box.
     starts = tuple(t.split("{gene}")[0].strip().lower() for _, t in vr.RESULT_TAGS)
+    if custom.strip():                  # an edited Result line is sized and fitted too
+        starts += (custom.strip().lower(),)
     for p in doc.element.body.iter(qn("w:p")):
         text = _text(p).strip().lower()
         if not ((text.startswith("no pathogenic") and "causative" in text)
@@ -3674,7 +3712,8 @@ def render_report(data: ReportData, new_pages: tuple[str, ...] = (), tight: bool
     _keep_headings_with_next(doc)
     if not cfg.own_styles:
         _section_heading_size(doc)
-    _result_tag_size(doc, 10)
+    custom = _custom_result_line(doc, data)
+    _result_tag_size(doc, 10, custom)
     _new_pages(doc, cfg.new_page_before + tuple(new_pages))
     _fix_page_count(doc)
     _drop_analysis_word(doc)

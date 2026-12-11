@@ -252,6 +252,8 @@ label.req::after{content:" *";color:var(--warn)}
 #variant-search{padding:7px 11px;border:1.5px solid var(--line);border-radius:var(--radius);font-size:12px;width:160px;font-family:inherit;background:var(--surface)}
 #variant-search:focus{outline:none;border-color:var(--accent-mid);box-shadow:0 0 0 3px var(--accent-light)}
 .variants-tools{display:flex;flex-direction:column;gap:10px;padding:10px 12px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius)}
+.report-notes label{font-size:12px;font-weight:600;color:var(--label);white-space:nowrap}
+.report-notes select:not([id$="_color"]){border:1.5px solid var(--line);border-radius:var(--radius);padding:8px 12px;font-size:13px;font-family:inherit;background:var(--surface);width:100%}
 .variants-tools label{font-size:11px;font-weight:700;color:var(--label);white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
 .variants-tools select{border:1.5px solid var(--line);border-radius:var(--radius);padding:8px 12px;font-size:13px;font-family:inherit;background:var(--surface);width:100%}
 .variants-body{display:flex;gap:0;min-height:420px;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);position:relative}
@@ -280,6 +282,9 @@ label.req::after{content:" *";color:var(--warn)}
 .detail-section-title::before{content:'';display:block;width:3px;height:13px;background:var(--accent-mid);border-radius:2px}
 .detail-section-title:first-child{margin-top:0;padding-top:0;border-top:none}
 .detail-row{display:flex;flex-direction:column;gap:4px}
+.report-in-box{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius)}
+.report-in-box label{font-size:13px;font-weight:500;color:var(--label);white-space:nowrap}
+.report-in-box select{width:auto;min-width:160px;padding:7px 10px;font-size:13px;font-weight:600;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--surface);font-family:inherit}
 .detail-row label{font-size:11px;font-weight:700;color:var(--label);text-transform:uppercase;letter-spacing:.5px}
 .detail-row input,.detail-row select,.detail-row textarea{
   border:1.5px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;
@@ -527,6 +532,50 @@ label.req::after{content:" *";color:var(--warn)}
             <input type="text" id="f-gene_list_url" placeholder="https://…">
           </div>
         </div>
+        <div class="field-group report-notes">
+          <div class="group-label">Report notes</div>
+          <div class="variant-hint" style="margin:0 0 4px">Tick a note to print it under the variant list and the Variant Interpretation table. Only used when a variant is reported.</div>
+            <div id="sanger-note-row" style="display:flex;flex-direction:column;gap:4px;margin-top:8px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Tick to put this note in the report">
+                  <input type="checkbox" id="f-sanger_note_on" style="margin:0">
+                  Sanger note (shown before footnotes):</label>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+                  <label style="font-weight:500">Color:</label>
+                  <select id="f-sanger_note_color" style="padding:3px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px">
+                    <option value="red">Red</option>
+                    <option value="black">Black</option>
+                  </select>
+                </div>
+              </div>
+              <select id="f-sanger-preset" style="padding:6px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px;color:var(--muted)">
+                <option value="">— Quick pick from recommendations —</option>
+              </select>
+              <textarea id="f-sanger_note" rows="2"
+                style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
+                placeholder="#Sanger sequencing is strongly recommended to rule out false positives"></textarea>
+            </div>
+            <div id="parental-note-row" style="display:flex;flex-direction:column;gap:4px;margin-top:8px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Tick to put this note in the report">
+                  <input type="checkbox" id="f-parental_note_on" style="margin:0">
+                  Notes / Recommendations:</label>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+                  <label style="font-weight:500">Color:</label>
+                  <select id="f-parental_note_color" style="padding:3px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px">
+                    <option value="black">Black</option>
+                    <option value="red">Red</option>
+                  </select>
+                </div>
+              </div>
+              <select id="f-parental-preset" style="padding:6px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px;color:var(--muted)">
+                <option value="">— Quick pick from recommendations —</option>
+              </select>
+              <textarea id="f-parental_note" rows="2"
+                style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
+                placeholder="Type a note or pick one above; leave blank for none"></textarea>
+            </div>
+        </div>
       </div><!-- /report tab -->
 
       <!-- GENES TAB -->
@@ -623,9 +672,13 @@ label.req::after{content:" *";color:var(--warn)}
           <div class="variants-tools" id="variants-tools" style="display:none">
             <div id="result-tag-row" style="display:flex;flex-direction:column;gap:4px">
               <label>Result:</label>
-              <select id="f-result_tag">
-                <option value="">Automatic (from the classifications)</option>
-              </select>
+              <div id="oc-result" class="other-choice editable">
+                <select id="f-result_tag" class="other-select">
+                  <option value="">Automatic (from the classifications)</option>
+                </select>
+                <input type="text" id="f-result_text" class="other-input" style="width:100%;box-sizing:border-box">
+                <button type="button" class="other-list" title="Choose from the list">▾</button>
+              </div>
             </div>
             <div id="primary-title-row" style="display:none;flex-direction:column;gap:4px">
               <label>Variant list title:</label>
@@ -634,46 +687,13 @@ label.req::after{content:" *";color:var(--warn)}
                 <input type="text" class="other-input" placeholder="Type custom title…" style="padding:6px 10px;font-size:12px;width:100%;box-sizing:border-box">
               </div>
             </div>
-            <div id="sanger-note-row" style="display:none;flex-direction:column;gap:4px">
-              <div style="display:flex;align-items:center;justify-content:space-between">
-                <label>Sanger note (shown before footnotes):</label>
-                <div style="display:flex;align-items:center;gap:6px;font-size:12px">
-                  <label style="font-weight:500">Color:</label>
-                  <select id="f-sanger_note_color" style="padding:3px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px">
-                    <option value="red">Red</option>
-                    <option value="black">Black</option>
-                  </select>
-                </div>
-              </div>
-              <textarea id="f-sanger_note" rows="2"
-                style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
-                placeholder="#Sanger sequencing is strongly recommended to rule out false positives"></textarea>
-            </div>
-            <div id="parental-note-row" style="display:none;flex-direction:column;gap:4px">
-              <div style="display:flex;align-items:center;justify-content:space-between">
-                <label>Notes / Recommendations:</label>
-                <div style="display:flex;align-items:center;gap:6px;font-size:12px">
-                  <label style="font-weight:500">Color:</label>
-                  <select id="f-parental_note_color" style="padding:3px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px">
-                    <option value="black">Black</option>
-                    <option value="red">Red</option>
-                  </select>
-                </div>
-              </div>
-              <select id="f-parental-preset" style="padding:6px 8px;font-size:12px;border:1.5px solid var(--line);border-radius:5px;color:var(--muted)">
-                <option value="">— Quick pick from recommendations —</option>
-              </select>
-              <textarea id="f-parental_note" rows="2"
-                style="width:100%;box-sizing:border-box;font-size:12px;font-family:inherit;resize:vertical;padding:8px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink)"
-                placeholder="#Parental segregation is strongly recommended and ACMG classification may change based on family segregation analysis."></textarea>
-            </div>
             <div id="additional-title-row" style="display:none;flex-direction:column;gap:4px">
               <label>Additional variants table title:</label>
               <div id="oc-additional_title" class="other-choice" style="display:flex;flex-direction:column;gap:4px">
                 <select id="f-additional_title" class="other-select" style="padding:6px 10px;font-size:12px;min-width:340px"></select>
                 <input type="text" class="other-input" placeholder="Type custom title…" style="padding:6px 10px;font-size:12px;width:100%;box-sizing:border-box">
               </div>
-              <span class="variant-hint" style="margin:0;font-size:11px">A separate table under the variant list, with its own Variant Interpretation. Set a variant's <b>Report table</b> to <b>Additional variants</b> to put it there.</span>
+              <span class="variant-hint" style="margin:0;font-size:11px">A separate table under the variant list, with its own Variant Interpretation. Set a variant's <b>Report in</b> to <b>Additional finding</b> to put it there.</span>
             </div>
             <div id="additional-text-row" style="display:none;flex-direction:column;gap:4px">
               <label>Additional Variant(s) intro text:</label>
@@ -682,7 +702,10 @@ label.req::after{content:" *";color:var(--warn)}
             </div>
             <div id="secondary-title-row" style="display:flex;flex-direction:column;gap:4px">
               <label>Secondary findings table title:</label>
-              <select id="f-secondary_title" style="padding:6px 10px;font-size:12px;min-width:340px"></select>
+              <div id="oc-secondary_title" class="other-choice" style="display:flex;flex-direction:column;gap:4px">
+                <select id="f-secondary_title" class="other-select" style="padding:6px 10px;font-size:12px;min-width:340px"></select>
+                <input type="text" class="other-input" placeholder="Type custom title…" style="padding:6px 10px;font-size:12px;width:100%;box-sizing:border-box">
+              </div>
             </div>
           </div>
 
@@ -928,6 +951,33 @@ function initOtherChoice(containerId, options, placeholder, editable = false) {
   inp.addEventListener('input', schedulePreview);
 }
 
+// A list whose pick goes into a text box to be edited (markup: .other-choice.editable
+// with .other-select, .other-input and an .other-list ▾ button). onPick(text) runs
+// after a pick; typing is handled by the box's own listeners.
+function wireEditablePick(c, onPick) {
+  const sel = c.querySelector('.other-select');
+  const inp = c.querySelector('.other-input');
+  const btn = c.querySelector('.other-list');
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('click', () => {
+    c.classList.remove('is-other');
+    const v = inp.value.trim();
+    const hit = [...sel.options].find(o => (o.dataset.text ?? o.textContent) === v);
+    if (hit) sel.value = hit.value;
+    sel.focus();
+    try { sel.showPicker(); } catch (_) {}
+  });
+  sel.addEventListener('change', () => {
+    const o = sel.options[sel.selectedIndex];
+    inp.value = o ? (o.dataset.text ?? o.textContent) : '';
+    c.classList.add('is-other');
+    onPick(inp.value, sel.value);
+  });
+  sel.addEventListener('blur', () => {                // closed without a pick: back to the text
+    if (inp.value.trim()) c.classList.add('is-other');
+  });
+}
+
 function getOtherChoice(containerId) {
   const c = $(containerId);
   if (c.classList.contains('is-other')) return c.querySelector('.other-input').value.trim();
@@ -957,7 +1007,6 @@ function setOtherChoice(containerId, value) {
 
 const ADDL_DEFAULT_TEXT = "The additional variants identified which are significant but may not be related to patient's phenotype. Phenotype - genotype correlation is recommended.";
 const SANGER_DEFAULT_TEXT = "#Sanger sequencing is strongly recommended to rule out false positives";
-const PARENTAL_DEFAULT_TEXT = "#Parental segregation is strongly recommended and ACMG classification may change based on family segregation analysis.";
 
 const RECOMMENDATION_PRESETS = [
   { text: "Phenotype – Genotype correlation is strongly recommended.", color: "black" },
@@ -976,45 +1025,51 @@ const RECOMMENDATION_PRESETS = [
   { text: "The variants are reported to be in likely compound heterozygous state. These likely compound heterozygous variants are strongly recommended to confirm the Cis or Trans status by parental segregation analysis.", color: "black" },
 ];
 
-// Populate parental note quick-pick dropdown once DOM is ready
+// The Sanger and Notes quick-pick dropdowns, filled once the DOM is ready. Picking
+// a sentence puts it in the box and ticks "include in report".
 function initRecPicker() {
-  const sel = $('f-parental-preset');
-  if (!sel) return;
-  RECOMMENDATION_PRESETS.forEach(p => {
-    const opt = document.createElement('option');
-    opt.value = p.text;
-    opt.dataset.color = p.color;
-    opt.textContent = p.text.length > 80 ? p.text.slice(0, 80) + '…' : p.text;
-    opt.title = p.text;
-    if (p.color === 'red') opt.style.color = '#EE0000';
-    sel.appendChild(opt);
-  });
-  sel.addEventListener('change', () => {
-    const opt = sel.options[sel.selectedIndex];
-    if (!opt || !opt.value) return;
-    $('f-parental_note').value = opt.value;
-    $('f-parental_note_color').value = opt.dataset.color || 'black';
-    sel.value = '';
-    schedulePreview();
-  });
+  const fill = (selId, noteId, colorId, onId, presets) => {
+    const sel = $(selId);
+    if (!sel) return;
+    presets.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.text;
+      opt.dataset.color = p.color;
+      opt.textContent = p.text.length > 80 ? p.text.slice(0, 80) + '…' : p.text;
+      opt.title = p.text;
+      if (p.color === 'red') opt.style.color = '#EE0000';
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', () => {
+      const opt = sel.options[sel.selectedIndex];
+      if (!opt || !opt.value) return;
+      $(noteId).value = opt.value;
+      $(colorId).value = opt.dataset.color || 'black';
+      $(onId).checked = true;
+      sel.value = '';
+      updateNoteBoxes();
+      schedulePreview();
+    });
+  };
+  fill('f-sanger-preset', 'f-sanger_note', 'f-sanger_note_color', 'f-sanger_note_on',
+       [{ text: SANGER_DEFAULT_TEXT, color: 'red' }, ...RECOMMENDATION_PRESETS]);
+  fill('f-parental-preset', 'f-parental_note', 'f-parental_note_color', 'f-parental_note_on',
+       RECOMMENDATION_PRESETS);
 }
 
-function isAD(v) {
-  const inh = (v.inheritance || '').trim();
-  // Match both the code "AD" and the full text "Autosomal Dominant"
-  return /\bAD\b/.test(inh) || /autosomal\s*dominant/i.test(inh);
+// An unticked note is left out of the report: its box is dimmed.
+function updateNoteBoxes() {
+  $('f-sanger_note').style.opacity   = $('f-sanger_note_on').checked ? '' : '0.5';
+  $('f-parental_note').style.opacity = $('f-parental_note_on').checked ? '' : '0.5';
 }
 
 function updateSangerNote() {
-  const isPocAf = G.templateKey === 'WES_POC_AF';
+  // Sanger / recommendation notes: offered on every template
   const lowVaf  = G.variants.some(v => v.selected && parseFloat(v.vaf) < 0.2);
-  const hasAD   = G.variants.some(v => v.selected && isAD(v));
-  $('sanger-note-row').style.display       = isPocAf ? 'flex' : 'none';
-  $('parental-note-row').style.display     = isPocAf ? 'flex' : 'none';
+  $('sanger-note-row').style.display       = 'flex';
+  $('parental-note-row').style.display     = 'flex';
   if (lowVaf && !$('f-sanger_note').value.trim())
     $('f-sanger_note').value = SANGER_DEFAULT_TEXT;
-  if (hasAD && !$('f-parental_note').value.trim())
-    $('f-parental_note').value = PARENTAL_DEFAULT_TEXT;
 }
 // The separate Additional variants table: offered on every template (the variant's
 // Report table choice and the table title).
@@ -1205,6 +1260,7 @@ function collectData() {
     reviewer: $('reviewer-combo').value || '',
     variants: G.variants,
     result_tag: $('f-result_tag').value || '',
+    result_text: resultTextEdit(),
     primary_title: getOtherChoice('oc-primary_title') || '',
     additional_title: getOtherChoice('oc-additional_title') || '',
     additional_variants_text: $('f-additional_variants_text').value.trim(),
@@ -1212,7 +1268,9 @@ function collectData() {
     sanger_note_color: $('f-sanger_note_color').value || 'red',
     parental_note: $('f-parental_note').value.trim(),
     parental_note_color: $('f-parental_note_color').value || 'black',
-    secondary_title: $('f-secondary_title').value || '',
+    sanger_note_on: $('f-sanger_note_on').checked,
+    parental_note_on: $('f-parental_note_on').checked,
+    secondary_title: getOtherChoice('oc-secondary_title') || '',
     options: (G.templateInfo && G.templateInfo.options && G.templateInfo.options.length) ? G.options : {},
     mcc_rows: G.mccOn ? collectMcc() : [],
     mcc_summary: G.mccOn ? $('f-mcc_summary').value.trim() : '',
@@ -2009,6 +2067,18 @@ function buildVariantDetailHTML(v, defs, idx) {
 
   let html = `<div class="variant-detail-title variant-hint">${v.selected?'<b>':'<span style="color:var(--muted)">'}${escHtml((v.gene||'')+' '+(v.variant||''))}${v.selected?'</b>':'</span>'} &mdash; ${v.selected?'ticked: its details go in the report.':'not ticked: tick it in the list to include it.'}</div>`;
 
+  // Which table of the report it goes in (templates with a Secondary findings table)
+  if (G.templateInfo) {
+    const cur = inSecondaryTable(v) ? 'secondary'
+              : (hasAdditionalTable() && isAdditional(v)) ? 'additional' : '';
+    html += `<div class="report-in-box"><label>Report in</label>
+      <select class="vd-field" data-key="report_table" title="The table of the report this variant is listed in">
+        <option value="" ${cur === '' ? 'selected' : ''}>Primary finding</option>
+        ${hasAdditionalTable() ? `<option value="additional" ${cur === 'additional' ? 'selected' : ''}>Additional finding</option>` : ''}
+        <option value="secondary" ${cur === 'secondary' ? 'selected' : ''}>Secondary finding</option>
+      </select></div>`;
+  }
+
   html += `<div class="detail-section-title">Variant Interpretation</div>`;
   // Gene + strand
   html += `<div class="detail-row"><label>Gene</label><div class="detail-readonly">${escHtml(v.gene||'')}</div></div>`;
@@ -2021,29 +2091,23 @@ function buildVariantDetailHTML(v, defs, idx) {
   html += `<div class="detail-row"><label>Variant</label><div class="detail-readonly">${escHtml(v.variant||'')}</div></div>`;
   html += field('region', 'Region:', v.region || (defs && defs.region) || '', false,
                 "As the report shows it, e.g. Exon 14; filled from the Excel's exon(s)");
-  // Which table of the report it goes in (templates with a Secondary findings table)
-  if (G.templateInfo) {
-    const cur = inSecondaryTable(v) ? 'secondary'
-              : (hasAdditionalTable() && isAdditional(v)) ? 'additional' : '';
-    html += `<div class="detail-row"><label>Report table</label>
-      <select class="vd-field" data-key="report_table" title="The table this variant is listed in">
-        <option value="" ${cur === '' ? 'selected' : ''}>Variant list</option>
-        ${hasAdditionalTable() ? `<option value="additional" ${cur === 'additional' ? 'selected' : ''}>Additional variants</option>` : ''}
-        <option value="secondary" ${cur === 'secondary' ? 'selected' : ''}>Secondary findings</option>
-      </select></div>`;
-  }
 
   // Classification
   const classOpts = (defs && defs.classification_options) || ['Pathogenic','Likely Pathogenic','Variant of Uncertain Significance'];
   const curClass = v.classification || classOpts[0] || '';
+  // Picked from the list, then editable as text; the ▾ button opens the list again
   html += `<div class="detail-row"><label>Classification</label>
-    <select class="vd-field vd-class-sel" data-key="classification">
-      ${classOpts.map(o=>{
-        const cc = classColorFor(o);
-        const st = cc ? `style="background:${cc.bg};color:${cc.color}"` : '';
-        return `<option ${o===curClass?'selected':''} ${st}>${escHtml(o)}</option>`;
-      }).join('')}
-    </select></div>`;
+    <div class="other-choice editable is-other vd-class-box">
+      <select class="other-select vd-class-sel">
+        ${classOpts.map(o=>{
+          const cc = classColorFor(o);
+          const st = cc ? `style="background:${cc.bg};color:${cc.color}"` : '';
+          return `<option ${o===curClass?'selected':''} ${st}>${escHtml(o)}</option>`;
+        }).join('')}
+      </select>
+      <input type="text" class="other-input vd-field vd-class-input" data-key="classification" value="${escHtml(curClass)}">
+      <button type="button" class="other-list" title="Choose from the list">▾</button>
+    </div></div>`;
 
   html += field('omim_id', 'OMIM ID:', v.omim_id, false, `Sheet has: ${v.omim_options||''}`);
   html += field('disease', 'Disease or Disorder:', v.disease, false, 'Type the disease; the (OMIM#id) is added from the Excel');
@@ -2126,9 +2190,16 @@ function bindVariantDetail(idx, defs) {
     v.omim_phenotype_prefix = defs.omim_phenotype_prefix;
   }
 
-  // Color the classification select on load
+  // Classification: a pick goes into the text box; the ▾ button opens the list again
   const classSel = col.querySelector('.vd-class-sel');
-  if (classSel) applySelectColor(classSel);
+  const classInp = col.querySelector('.vd-class-input');
+  if (classSel && classInp) {
+    applySelectColor(classInp);
+    wireEditablePick(col.querySelector('.vd-class-box'), val => {
+      v.classification = val; applySelectColor(classInp); schedulePreview();
+    });
+    classInp.addEventListener('input', () => applySelectColor(classInp));
+  }
 
   // Bind all vd-field inputs/selects/textareas
   col.querySelectorAll('.vd-field').forEach(el => {
@@ -2357,7 +2428,8 @@ function classColorFor(label) {
   return null;
 }
 function applySelectColor(sel) {
-  const c = classColorFor(sel.options[sel.selectedIndex]?.textContent || '');
+  const c = classColorFor(sel.tagName === 'SELECT'
+                          ? (sel.options[sel.selectedIndex]?.textContent || '') : sel.value);
   if (c) {
     sel.style.background = c.bg; sel.style.color = c.color;
     sel.style.borderColor = c.border; sel.style.fontWeight = '600';
@@ -2372,26 +2444,43 @@ function colorSelectOptions(sel) {
     else    { opt.style.background = ''; opt.style.color = ''; }
   });
 }
-function applyResultTagColor() {
+// The Result line's text: the picked line, editable; blank (the list) when Automatic.
+// custom: a saved edited wording to show instead of the picked line's own.
+function resultLineText(sel) {
+  const o = sel.options[sel.selectedIndex];
+  return o && o.value ? o.textContent : '';
+}
+function resultTextEdit() {          // the edited wording, '' when it is the line's own
+  const t = $('f-result_text').value.trim();
+  return t && t !== resultLineText($('f-result_tag')) ? t : '';
+}
+function applyResultTagColor(custom) {
   const sel = $('f-result_tag');
   const badge = $('result-badge');
+  const box = $('oc-result'), inp = $('f-result_text');
+  const own = resultLineText(sel);
+  if (!own) { inp.value = ''; box.classList.remove('is-other'); }
+  else {
+    if (custom !== undefined || !inp.value.trim()) inp.value = custom || own;
+    box.classList.add('is-other');
+  }
   colorSelectOptions(sel);
   const c = RESULT_TAG_COLORS[sel.value];
   if (c) {
-    sel.style.background = c.bg;
-    sel.style.color = c.color;
-    sel.style.borderColor = c.border;
-    sel.style.fontWeight = '600';
+    for (const el of [sel, inp]) {      // the text box in the line's colour too
+      el.style.background = c.bg;
+      el.style.color = c.color;
+      el.style.borderColor = c.border;
+      el.style.fontWeight = '600';
+    }
     badge.textContent = c.label;
     badge.style.background = c.bg;
     badge.style.color = c.color;
     badge.style.border = `1.5px solid ${c.border}`;
     badge.style.display = 'inline-block';
   } else {
-    sel.style.background = '';
-    sel.style.color = '';
-    sel.style.borderColor = '';
-    sel.style.fontWeight = '';
+    for (const el of [sel, inp])
+      el.style.background = el.style.color = el.style.borderColor = el.style.fontWeight = '';
     badge.style.display = 'none';
   }
 }
@@ -2646,7 +2735,7 @@ async function applyDraftData(raw) {
     $('variants-hint').style.display = 'none';
     renderVariantList();
     $('f-result_tag').value = raw.result_tag || '';
-    applyResultTagColor();
+    applyResultTagColor(raw.result_text || '');
     setOtherChoice('oc-primary_title', raw.primary_title || '');
     setOtherChoice('oc-additional_title', raw.additional_title || '');
     $('f-additional_variants_text').value = raw.additional_variants_text || '';
@@ -2655,8 +2744,12 @@ async function applyDraftData(raw) {
     $('f-sanger_note_color').value = raw.sanger_note_color || 'red';
     $('f-parental_note').value = raw.parental_note || '';
     $('f-parental_note_color').value = raw.parental_note_color || 'black';
+    // Saved before the boxes existed: a note with text was in the report
+    $('f-sanger_note_on').checked   = raw.sanger_note_on   ?? !!raw.sanger_note;
+    $('f-parental_note_on').checked = raw.parental_note_on ?? !!raw.parental_note;
+    updateNoteBoxes();
     updateSangerNote();
-    $('f-secondary_title').value = raw.secondary_title || '';
+    setOtherChoice('oc-secondary_title', raw.secondary_title || '');
   }
 }
 
@@ -2873,7 +2966,7 @@ async function initApp() {
     colorSelectOptions(rtSel);
 
     // Primary titles
-    initOtherChoice('oc-primary_title', [''].concat(init.primary_titles || []), 'Type custom title…');
+    initOtherChoice('oc-primary_title', [''].concat(init.primary_titles || []), 'Type custom title…', true);
     // Patch the first option label to "Auto (from result)"
     const ptSel = $('f-primary_title');
     if (ptSel.options[0]) ptSel.options[0].textContent = 'Auto (from result)';
@@ -2888,17 +2981,15 @@ async function initApp() {
     $('f-sanger_note_color').addEventListener('change', schedulePreview);
     $('f-parental_note').addEventListener('input', schedulePreview);
     $('f-parental_note_color').addEventListener('change', schedulePreview);
+    ['f-sanger_note_on', 'f-parental_note_on'].forEach(id =>
+      $(id).addEventListener('change', () => { updateNoteBoxes(); schedulePreview(); }));
+    updateNoteBoxes();
 
     // Additional variants table titles (first = default)
-    initOtherChoice('oc-additional_title', init.additional_titles || [], 'Type custom title…');
+    initOtherChoice('oc-additional_title', init.additional_titles || [], 'Type custom title…', true);
 
     // Secondary titles
-    const stSel = $('f-secondary_title');
-    init.secondary_titles.forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s; opt.textContent = s;
-      stSel.appendChild(opt);
-    });
+    initOtherChoice('oc-secondary_title', init.secondary_titles || [], 'Type custom title…', true);
 
     // Report date = today
     $('f-report_date').value = init.today;
@@ -2988,7 +3079,8 @@ async function initApp() {
       schedulePreview();
     });
     $('f-result_tag').addEventListener('change', onResultTagChange);
-    $('f-secondary_title').addEventListener('change', schedulePreview);
+    wireEditablePick($('oc-result'), () => { $('f-result_text').value = ''; applyResultTagColor(); });
+    $('f-result_text').addEventListener('input', schedulePreview);
 
     // Bulk
     setupDropzone('bulk-dropzone', 'bulk-file-input', bulkUpload);
@@ -3100,7 +3192,8 @@ function saveFormState() {
       },
       reviewer: $('reviewer-combo').value,
       resultTag: $('f-result_tag').value,
-      secondaryTitle: $('f-secondary_title').value,
+      resultText: resultTextEdit(),
+      secondaryTitle: getOtherChoice('oc-secondary_title'),
       genes: collectGenes(),
       mccRows: collectMcc(),
       mccSummary: $('f-mcc_summary').value,
@@ -3132,8 +3225,8 @@ async function restoreFormState() {
       try { setOtherChoice(id, val); } catch(e) {}
     }
     if (state.reviewer) $('reviewer-combo').value = state.reviewer;
-    if (state.resultTag) $('f-result_tag').value = state.resultTag;
-    if (state.secondaryTitle) $('f-secondary_title').value = state.secondaryTitle;
+    if (state.resultTag) { $('f-result_tag').value = state.resultTag; applyResultTagColor(state.resultText || ''); }
+    if (state.secondaryTitle) setOtherChoice('oc-secondary_title', state.secondaryTitle);
     if (state.genes && state.genes.length) renderGeneTable(state.genes);
     if ((state.mccRows && state.mccRows.length) || state.mccSummary) renderMccTable(state.mccRows, state.mccSummary);
     if (state.variants && state.variants.length) {

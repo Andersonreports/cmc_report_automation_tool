@@ -1284,7 +1284,7 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self._current = -1                    # variant index shown in the detail form
         self.secondary_separate = False       # the template has its own Secondary findings set
         self.additional_separate = True       # every template offers the Additional variants table
-        self.notes_shown = False              # Sanger / recommendation notes: POC / AF only
+        self.notes_shown = True               # Sanger / recommendation notes: every template
         self.fixed_result = False             # the template's result line never changes: no Result picker
         self._mane_worker: ManeWorker | None = None
         self._mane_running: set[ManeWorker] = set()   # checks not yet finished, kept alive
@@ -1321,6 +1321,9 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.f_result.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.f_result.setMinimumContentsLength(12)
         self.f_result.currentIndexChanged.connect(self._result_changed)
+        self.f_result.setEditable(True)     # the picked line can be reworded
+        self.f_result.setInsertPolicy(QComboBox.NoInsert)
+        self.f_result.lineEdit().textEdited.connect(lambda *_: self.changed.emit())
         rr.addWidget(self.f_result, 1)
         lay.addWidget(self.result_row)
         self.primary_row = QWidget()        # the heading over the variant list (pathogenic templates)
@@ -1347,8 +1350,8 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.f_additional_title.addItems(variants_core.ADDITIONAL_TITLES)
         self.f_additional_title.setToolTip(
             "Title of the separate Additional variants table under the variant list "
-            "(with its own Variant Interpretation). Set a variant's Report table to "
-            "'Additional variants' to put it there.")
+            "(with its own Variant Interpretation). Set a variant's Report in to "
+            "'Additional finding' to put it there.")
         self.f_additional_title.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.f_additional_title.setMinimumContentsLength(12)
         self.f_additional_title.currentTextChanged.connect(lambda *_: self.changed.emit())
@@ -1370,7 +1373,10 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         sl = QVBoxLayout(self.sanger_row)
         sl.setContentsMargins(0, 0, 0, 0)
         sh = QHBoxLayout(); sh.setContentsMargins(0, 0, 0, 0)
-        sh.addWidget(QLabel("Sanger note (shown before footnotes):"))
+        self.f_sanger_note_on = QCheckBox("Sanger note (shown before footnotes):")
+        self.f_sanger_note_on.setToolTip("Tick to put this note in the report")
+        self.f_sanger_note_on.toggled.connect(self._notes_toggled)
+        sh.addWidget(self.f_sanger_note_on)
         sh.addStretch()
         sh.addWidget(QLabel("Color:"))
         self.f_sanger_note_color = QComboBox()
@@ -1379,6 +1385,13 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.f_sanger_note_color.currentIndexChanged.connect(lambda: self.changed.emit())
         sh.addWidget(self.f_sanger_note_color)
         sl.addLayout(sh)
+        self.f_sanger_preset = self._preset_combo(
+            [("#Sanger sequencing is strongly recommended to rule out false positives", "red"),
+             *RECOMMENDATION_PRESETS])
+        self.f_sanger_preset.activated.connect(
+            lambda i: self._pick_preset(self.f_sanger_preset, i, self.f_sanger_note,
+                                        self.set_sanger_note_color, self.f_sanger_note_on))
+        sl.addWidget(self.f_sanger_preset)
         self.f_sanger_note = QPlainTextEdit()
         self.f_sanger_note.setPlaceholderText(
             "#Sanger sequencing is strongly recommended to rule out false positives")
@@ -1391,7 +1404,10 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         pl = QVBoxLayout(self.parental_row)
         pl.setContentsMargins(0, 0, 0, 0)
         ph = QHBoxLayout(); ph.setContentsMargins(0, 0, 0, 0)
-        ph.addWidget(QLabel("Notes / Recommendations:"))
+        self.f_parental_note_on = QCheckBox("Notes / Recommendations:")
+        self.f_parental_note_on.setToolTip("Tick to put this note in the report")
+        self.f_parental_note_on.toggled.connect(self._notes_toggled)
+        ph.addWidget(self.f_parental_note_on)
         ph.addStretch()
         ph.addWidget(QLabel("Color:"))
         self.f_parental_note_color = QComboBox()
@@ -1400,25 +1416,21 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.f_parental_note_color.currentIndexChanged.connect(lambda: self.changed.emit())
         ph.addWidget(self.f_parental_note_color)
         pl.addLayout(ph)
-        self.f_parental_preset = QComboBox()
-        self.f_parental_preset.addItem("— Quick pick from recommendations —", None)
-        for text, color in RECOMMENDATION_PRESETS:
-            self.f_parental_preset.addItem(text if len(text) <= 80 else text[:80] + "…", (text, color))
-            i = self.f_parental_preset.count() - 1
-            self.f_parental_preset.setItemData(i, text, Qt.ItemDataRole.ToolTipRole)
-            if color == "red":
-                self.f_parental_preset.setItemData(i, QColor("#EE0000"), Qt.ItemDataRole.ForegroundRole)
-        self.f_parental_preset.activated.connect(self._pick_recommendation)
+        self.f_parental_preset = self._preset_combo(RECOMMENDATION_PRESETS)
+        self.f_parental_preset.activated.connect(
+            lambda i: self._pick_preset(self.f_parental_preset, i, self.f_parental_note,
+                                        self.set_parental_note_color, self.f_parental_note_on))
         pl.addWidget(self.f_parental_preset)
         self.f_parental_note = QPlainTextEdit()
         self.f_parental_note.setPlaceholderText(
-            "#Parental segregation is strongly recommended and ACMG classification"
-            " may change based on family segregation analysis.")
+            "Type a note or pick one above; leave blank for none")
         self.f_parental_note.setMaximumHeight(50)
         self.f_parental_note.textChanged.connect(lambda: self.changed.emit())
         pl.addWidget(self.f_parental_note)
         self.parental_row.setVisible(False)
         lay.addWidget(self.parental_row)
+        self.f_sanger_note.setEnabled(False)    # both notes start unticked: not in the report
+        self.f_parental_note.setEnabled(False)
         self.secondary_row = QWidget()      # the Secondary findings table's title
         sr = QHBoxLayout(self.secondary_row)
         sr.setContentsMargins(0, 0, 0, 0)
@@ -1487,19 +1499,31 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.f_table = StableCombo()        # which table of the report the variant goes in
         self.f_table.setToolTip("The table this variant is listed in; "
                                 "from the Excel's block unless changed here")
-        self.f_table.addItem("Variant list", "")
-        self.f_table.addItem("Additional variants", "additional")
-        self.f_table.addItem("Secondary findings", "secondary")
+        self.f_table.addItem("Primary finding", "")
+        self.f_table.addItem("Additional finding", "additional")
+        self.f_table.addItem("Secondary finding", "secondary")
         self.f_table.currentIndexChanged.connect(self._tabled)
         self.f_class = StableCombo()
         self.f_class.setToolTip("Classification shown in the report: Franklin / ACMG / ClinVar")
         self.f_class.currentTextChanged.connect(self._classified)
+        self.f_class.setEditable(True)      # a picked classification can be reworded
+        self.f_class.setInsertPolicy(QComboBox.NoInsert)
         self.f_typed: dict[str, QLineEdit] = {}
         def section(title: str):
             head = QLabel(title)
             head.setObjectName("section")
             dl.addRow(head)
 
+        self.table_box = QFrame()           # "Report in [Primary finding]" in a light box
+        self.table_box.setObjectName("reportInBox")
+        self.table_box.setStyleSheet(
+            "#reportInBox { background:#f4f6f8; border:1px solid #dde3ea; border-radius:6px; }")
+        tb = QHBoxLayout(self.table_box)
+        tb.setContentsMargins(12, 8, 12, 8)
+        tb.addWidget(QLabel("Report in"))
+        tb.addWidget(self.f_table)
+        tb.addStretch()
+        dl.addRow(self.table_box)
         section("Variant Interpretation")
         gene_row = QWidget()                # the gene name and its strand side by side
         gr = QHBoxLayout(gene_row)
@@ -1513,7 +1537,6 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         region.textEdited.connect(lambda text: self._typed("region", text))
         self.f_typed["region"] = region
         dl.addRow("Region:", region)
-        dl.addRow("Report table:", self.f_table)
         dl.addRow("Classification:", self.f_class)
         omim_tip = ("OMIM number(s) shown as (OMIM#id); the Excel lists every phenotype of "
                     "the gene; delete the ones that do not apply")
@@ -1706,7 +1729,7 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self.f_strand.blockSignals(True)
         self.f_strand.setCurrentIndex(max(0, self.f_strand.findData(v.get("strand", "").strip())))
         self.f_strand.blockSignals(False)
-        self.detail_form.setRowVisible(self.f_table,
+        self.detail_form.setRowVisible(self.table_box,
                                        self.secondary_separate or self.additional_separate)
         self.f_table.blockSignals(True)
         view = self.f_table.view()
@@ -1929,6 +1952,16 @@ class VariantsPanel(ExcelDropPanel, QWidget):
     def result_tag(self) -> str:
         return self.f_result.currentData() or ""
 
+    def result_text(self) -> str:
+        """The Result line as reworded by the user; '' when it is the picked line's own."""
+        text = self.f_result.currentText().strip()
+        own = self.f_result.itemText(self.f_result.currentIndex()).strip()
+        return "" if text == own or self.f_result.currentIndex() == 0 and not text else text
+
+    def set_result_text(self, text: str):
+        if text.strip():
+            self.f_result.setEditText(text)
+
     def set_result_tag(self, key: str):
         self.f_result.blockSignals(True)
         self.f_result.setCurrentIndex(max(0, self.f_result.findData(key or "")))
@@ -1970,6 +2003,15 @@ class VariantsPanel(ExcelDropPanel, QWidget):
     def set_parental_note(self, text: str):
         self.f_parental_note.setPlainText(text)
 
+    def notes_on(self) -> tuple[bool, bool]:
+        """The Sanger and Notes 'include in report' boxes."""
+        return self.f_sanger_note_on.isChecked(), self.f_parental_note_on.isChecked()
+
+    def set_notes_on(self, sanger: bool, parental: bool):
+        self.f_sanger_note_on.setChecked(sanger)
+        self.f_parental_note_on.setChecked(parental)
+        self._notes_toggled()
+
     def parental_note_color(self) -> str:
         return "black" if self.f_parental_note_color.currentIndex() == 0 else "red"
 
@@ -2010,30 +2052,43 @@ class VariantsPanel(ExcelDropPanel, QWidget):
         self._update_sanger_row()
 
     SANGER_DEFAULT   = "#Sanger sequencing is strongly recommended to rule out false positives"
-    PARENTAL_DEFAULT = ("#Parental segregation is strongly recommended and ACMG classification"
-                        " may change based on family segregation analysis.")
 
-    def _pick_recommendation(self, index: int):
-        item = self.f_parental_preset.itemData(index)
+    @staticmethod
+    def _preset_combo(presets) -> QComboBox:
+        """A '— Quick pick —' dropdown of (sentence, colour) presets."""
+        combo = QComboBox()
+        combo.addItem("— Quick pick from recommendations —", None)
+        for text, color in presets:
+            combo.addItem(text if len(text) <= 80 else text[:80] + "…", (text, color))
+            i = combo.count() - 1
+            combo.setItemData(i, text, Qt.ItemDataRole.ToolTipRole)
+            if color == "red":
+                combo.setItemData(i, QColor("#EE0000"), Qt.ItemDataRole.ForegroundRole)
+        return combo
+
+    def _pick_preset(self, combo, index: int, note, set_color, include):
+        """A quick-pick sentence goes in the note's box and ticks 'include'."""
+        item = combo.itemData(index)
         if not item:
             return
         text, color = item
-        self.f_parental_note.setPlainText(text)
-        self.set_parental_note_color(color)
-        self.f_parental_preset.setCurrentIndex(0)
+        note.setPlainText(text)
+        set_color(color)
+        include.setChecked(True)
+        combo.setCurrentIndex(0)
+
+    def _notes_toggled(self):
+        """An unticked note is left out of the report: its box is greyed."""
+        self.f_sanger_note.setEnabled(self.f_sanger_note_on.isChecked())
+        self.f_parental_note.setEnabled(self.f_parental_note_on.isChecked())
+        self.changed.emit()
 
     def _update_sanger_row(self):
         self.sanger_row.setVisible(self.notes_shown)
         self.parental_row.setVisible(self.notes_shown)
         low_vaf = any(v.get("selected") and _vaf_lt_20(v) for v in self._variants)
-        has_ad  = any(v.get("selected") and (
-                          re.search(r'\bAD\b', v.get("inheritance", "")) or
-                          "dominant" in v.get("inheritance", "").lower())
-                      for v in self._variants)
         if low_vaf and not self.f_sanger_note.toPlainText().strip():
             self.f_sanger_note.setPlainText(self.SANGER_DEFAULT)
-        if has_ad and not self.f_parental_note.toPlainText().strip():
-            self.f_parental_note.setPlainText(self.PARENTAL_DEFAULT)
 
     def secondary_title(self) -> str:
         """The Secondary findings title; '' when it is the template's own."""
@@ -2790,6 +2845,16 @@ class MainWindow(QMainWindow):
         self.variants_panel.changed.connect(self._edited)
         self.variants_panel.upload_requested.connect(self._upload_variants)
         self._variants_tab = self.tabs.addTab(self.variants_panel, "")
+        # The Sanger / Notes boxes (kept by the variants panel) shown on Report details
+        ngrp = QGroupBox("Report notes")
+        nl = QVBoxLayout(ngrp)
+        hint = QLabel("Tick a note to print it under the variant list and the Variant "
+                      "Interpretation table. Only used when a variant is reported.", wordWrap=True)
+        hint.setStyleSheet("color:#6b7280; font-size:11px;")
+        nl.addWidget(hint)
+        nl.addWidget(self.variants_panel.sanger_row)
+        nl.addWidget(self.variants_panel.parental_row)
+        rlay.addWidget(ngrp)
         # MCC: Appendix I of POC / Amniotic Fluid reports only.
         self.mcc_editor = MCCEditor()
         self.mcc_editor.changed.connect(self._edited)
@@ -2930,6 +2995,7 @@ class MainWindow(QMainWindow):
             reviewer=self.reviewer_combo.currentData() or "",
             variants=self.variants_panel.variants(),
             result_tag=self.variants_panel.result_tag(),
+            result_text=self.variants_panel.result_text(),
             secondary_title=self.variants_panel.secondary_title(),
             additional_title=(self.variants_panel.additional_title()
                               if self.variants_panel.additional_separate else ""),
@@ -2941,6 +3007,8 @@ class MainWindow(QMainWindow):
             sanger_note_color=self.variants_panel.sanger_note_color(),
             parental_note=self.variants_panel.parental_note(),
             parental_note_color=self.variants_panel.parental_note_color(),
+            sanger_note_on=self.variants_panel.notes_on()[0],
+            parental_note_on=self.variants_panel.notes_on()[1],
             options=self._options(),
             mcc_rows=self.mcc_editor.rows() if self._cfg().mcc_status else [],
             mcc_summary=self.mcc_editor.summary() if self._cfg().mcc_status else "",
@@ -3131,7 +3199,7 @@ class MainWindow(QMainWindow):
         self.variants_panel.primary_row.setVisible(
             cfg.pathogenic or cfg.variants or bool(cfg.with_variants) or bool(cfg.options))
         panel = self.variants_panel
-        panel.notes_shown = cfg.key == "WES_POC_AF"
+        panel.notes_shown = True            # Sanger / recommendation notes: every template
         panel._update_sanger_row()
         panel.additional_separate = True    # every template offers the Additional variants table
         panel.additional_title_row.setVisible(panel.additional_separate)
@@ -3275,6 +3343,7 @@ class MainWindow(QMainWindow):
         self.variants_panel.set_sanger_note_color("red")
         self.variants_panel.set_parental_note("")
         self.variants_panel.set_parental_note_color("black")
+        self.variants_panel.set_notes_on(False, False)
         self.variants_panel.set_secondary_title("")
         self._steps_left.clear()
         self._update_steps()
@@ -3399,6 +3468,7 @@ class MainWindow(QMainWindow):
         self.variants_panel.set_lab_wording(cfg.lab_wording)
         self.variants_panel.set_variants(data.variants)
         self.variants_panel.set_result_tag(data.result_tag)
+        self.variants_panel.set_result_text(data.result_text)
         self.variants_panel.set_secondary_title(data.secondary_title)
         self.variants_panel.set_primary_title(data.primary_title)
         self.variants_panel.set_additional_variants_text(data.additional_variants_text)
@@ -3407,6 +3477,7 @@ class MainWindow(QMainWindow):
         self.variants_panel.set_sanger_note_color(data.sanger_note_color)
         self.variants_panel.set_parental_note(data.parental_note)
         self.variants_panel.set_parental_note_color(data.parental_note_color)
+        self.variants_panel.set_notes_on(data.sanger_note_on, data.parental_note_on)
         self.mcc_editor.set_data(data.mcc_rows, data.mcc_summary,
                                  "MCC table from the draft." if data.mcc_rows else "")
         self._update_steps()

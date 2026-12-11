@@ -49,6 +49,7 @@ class ReportData:
     # ones are written, and none selected keeps the template's sample variant.
     variants: list = field(default_factory=list)
     result_tag: str = ""                  # variants.RESULT_TAGS key; blank = from the classifications
+    result_text: str = ""                 # the Result line edited by the user; blank = the tag's own
     secondary_title: str = ""             # Secondary findings table's title; blank = template's
     primary_title: str = ""              # Primary variant list heading; blank = auto from mode
     additional_title: str = ""           # separate Additional variants table's title; blank = first ADDITIONAL_TITLES
@@ -57,6 +58,9 @@ class ReportData:
     sanger_note_color: str = "red"      # "red" or "black"
     parental_note: str = ""             # note inserted after sanger_note when any variant is AD; blank = omit
     parental_note_color: str = "black"  # "red" or "black"
+    # The notes' "Include in report" boxes; True for data saved before they existed
+    sanger_note_on: bool = True
+    parental_note_on: bool = True
     options: dict = field(default_factory=dict)   # an options template's choices (config OPTIONS)
     # Maternal cell contamination table (POC / Amniotic Fluid reports, core.mcc):
     # rows of [No, Marker, Maternal genotype, Fetal genotype, Shared alleles, % MCC,
