@@ -1,5 +1,7 @@
 """Hospital / clinic dropdown choices shared by the web and desktop UIs."""
 
+from app.core.names import hospital_case
+
 # Clients with more than 20 samples in Reference/Client_Names_01-12-2026.xlsx.
 CLIENTS_OVER_20 = [
     'CMC Vellore',
@@ -35,11 +37,12 @@ CLIENTS_OVER_20 = [
     'SABINE HOSPITAL & RESEARCH CENTRE PRIVATE LTD - KERALA',
 ]
 
-HOSPITAL_CHOICES = [
+# Shown as the report prints them: FULL CAPS names with each word capitalised.
+HOSPITAL_CHOICES = [hospital_case(h) for h in [
     "Christian Medical College - Molecular Endocrinology",
     "Christian Medical College - Nephrology",
     "Rajiv Gandhi Government General Hospital, MMC - Chennai",
-] + CLIENTS_OVER_20
+] + CLIENTS_OVER_20]
 
 CLINICIAN_CHOICES = [
     "Dr. Aaron Chapla",

@@ -31,6 +31,8 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 from docx.text.run import Run
 from docx.oxml.ns import qn
 from docx.opc.constants import RELATIONSHIP_TYPE as _RT
+
+from .names import hospital_case
 from docx.text.paragraph import Paragraph
 
 from ..config.templates import REVIEWERS, effective, get_template, option_values
@@ -129,6 +131,8 @@ def _fill_patient(doc, data: ReportData):
             label = (id_label if attr == "patient_id" else _cfg(data).age_label if attr == "age"
                      else _text(p).split(":")[0].strip())
             value = (getattr(data.patient, attr, "") or "").strip()
+            if attr == "hospital":      # FULL CAPS -> each word capitalised, acronyms kept
+                value = hospital_case(value)
             _set_text(p, f"{label}: {value}")
     _drop_blank_boxes(table, data)
     if _cfg(data).own_styles:
