@@ -613,6 +613,7 @@ label.req::after{content:" *";color:var(--warn)}
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <button class="btn" id="paste-gene-table-btn">Paste table</button>
           <button class="btn" id="add-gene-row-btn">+ Add row</button>
+          <button class="btn" id="download-gene-table-btn" title="Download this table as a Word file">&#x2913; Download Word</button>
           <span id="gene-count">0 genes</span>
         </div>
         <div id="gene-status"></div>
@@ -1420,6 +1421,29 @@ function addGeneRow(gene='', cov='') {
   updateGeneCount();
 }
 
+// The gene table as a Word file (laid out as the report's appendix table).
+async function downloadGeneTable() {
+  const genes = collectGenes();
+  if (!genes.length) { toast('The gene table is empty.', 3000); return; }
+  const btn = $('download-gene-table-btn');
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/gene-table-docx', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ genes, patient_id: ($('f-patient_id').value || '').trim() })
+    });
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      toast(`Download failed: ${j.error || r.statusText}`, 5000); return;
+    }
+    const cd = r.headers.get('content-disposition') || '';
+    const fname = ((cd.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/) || [])[1] || 'gene_coverage_table.docx').replace(/['"]/g, '');
+    downloadBlob(await r.blob(), fname);
+    toast(`Downloaded ${fname}`, 4000);
+  } catch(e) { toast(`Download error: ${e.message}`, 5000); }
+  finally { btn.disabled = false; }
+}
+
 function reindexGeneRows() {
   $qa('#gene-tbody tr').forEach((tr, i) => {
     const num = tr.querySelector('.gene-rownum');
@@ -1696,7 +1720,7 @@ async function generateFromCoverage() {
     let cls = 'ok';
     if (r.mito_count) msg += ` (includes ${r.mito_count} mitochondrial)`;
     if (r.not_found && r.not_found.length) {
-      msg += ` ${r.not_found.length} not found in CSV: ${r.not_found.slice(0,5).join(', ')}${r.not_found.length>5?' …':''}`;
+      msg += ` ${r.not_found.length} not found in CSV: ${r.not_found.slice(0,5).join(', ')}${r.not_found.length>5?' …':''}.`;
       cls = 'warn';
     }
     const nLow = lowCovCount();
@@ -3096,6 +3120,7 @@ async function initApp() {
       if (!collectMcc().length && !$('f-mcc_summary').value.trim()) return;
       if (!confirm('Clear the MCC table?')) return;
       renderMccTable([], ''); setMccStatus(''); schedulePreview();
+    $('download-gene-table-btn').addEventListener('click', downloadGeneTable);
     });
     $('f-mcc_summary').addEventListener('input', schedulePreview);
     $('variant-search').addEventListener('input', renderVariantList);

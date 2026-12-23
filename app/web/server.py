@@ -22,6 +22,7 @@ from ..core import bulk, coverage, gnomad, mane, ocr, sheet_client
 from ..core import variants as variants_core
 from ..core.docx_renderer import template_gene_list_url, template_gene_table
 from ..core.gene_table import parse_pasted
+from ..core.gene_table_docx import build_gene_table_docx
 from ..core.models import PatientInfo, ReportData, today_str
 from ..core.report_builder import build_report, docx_to_pdf, render_docx
 
@@ -513,6 +514,24 @@ def api_coverage_genes():
         })
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+@app.route("/api/gene-table-docx", methods=["POST"])
+def api_gene_table_docx():
+    """The gene coverage table as shown on the page, as a Word file."""
+    body = request.json or {}
+    genes = [(str(g[0]).strip(), str(g[1]).strip()) for g in body.get("genes", [])
+             if len(g) >= 2 and str(g[0]).strip()]
+    if not genes:
+        return jsonify({"error": "The gene table is empty."}), 400
+    try:
+        content = build_gene_table_docx(genes)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+    pid = bulk.file_name_part(str(body.get("patient_id", "")))
+    name = "_".join(filter(None, (pid, "gene_coverage_table"))) + ".docx"
+    return send_file(io.BytesIO(content), as_attachment=True, download_name=name,
+                     mimetype="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
 
 
 @app.route("/api/parse-genes", methods=["POST"])
