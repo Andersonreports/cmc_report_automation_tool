@@ -230,6 +230,8 @@ label.req::after{content:" *";color:var(--warn)}
 #low-cov-panel.lcp-ok{background:color-mix(in srgb,#22c55e 10%,transparent);border-color:color-mix(in srgb,#22c55e 40%,transparent)}
 #low-cov-panel .lcp-title{font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#b45309;margin-bottom:6px}
 #low-cov-panel.lcp-ok .lcp-title{color:#15803d;margin-bottom:0}
+#low-cov-panel .lcp-thr{margin-left:auto;margin-right:10px;font-size:12px;color:#78350f;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#low-cov-panel .lcp-thr select{font-size:12px;padding:2px 6px;border-radius:4px;border:1px solid color-mix(in srgb,#f59e0b 50%,transparent);background:#fff;color:#78350f}
 #low-cov-panel .lcp-list{display:flex;flex-wrap:wrap;gap:6px}
 #low-cov-panel .lcp-chip{background:color-mix(in srgb,#f59e0b 20%,transparent);border:1px solid color-mix(in srgb,#f59e0b 50%,transparent);border-radius:4px;padding:2px 8px;font-size:12px;color:#78350f;white-space:nowrap;cursor:pointer}
 #low-cov-panel .lcp-chip:hover{background:color-mix(in srgb,#f59e0b 35%,transparent)}
@@ -617,6 +619,12 @@ label.req::after{content:" *";color:var(--warn)}
         <div id="low-cov-panel">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
             <div class="lcp-title" style="margin-bottom:0">&#9888; Genes with &lt;90% coverage</div>
+            <label class="lcp-thr">List genes below
+              <select id="low-cov-threshold">
+                <option value="90">90%</option>
+                <option value="100">100%</option>
+              </select>
+            </label>
             <button id="del-low-cov-btn" class="btn danger" style="font-size:11px;padding:3px 10px" onclick="deleteAllLowCovGenes()">Delete all low-coverage genes</button>
           </div>
           <div class="lcp-list" id="low-cov-list"></div>
@@ -1358,10 +1366,34 @@ function renderGeneTable(genes) {
   updateGeneCount();
 }
 
+// Coverage cut-off for the "low coverage" list: 90 or 100, chosen by the user and remembered.
+function lowCovThreshold() {
+  const sel = $('low-cov-threshold');
+  const v = parseFloat(sel ? sel.value : localStorage.getItem('lowCovThreshold'));
+  return v === 100 ? 100 : 90;
+}
+
+// Compared as shown (2 decimals, as in the report), so 99.996 reads 100 and is not flagged.
+function isLowCov(c) {
+  const v = parseFloat(c);
+  return !isNaN(v) && Math.round(v * 100) / 100 < lowCovThreshold();
+}
+
 function refreshLowCovRow(tr) {
   const inputs = tr.querySelectorAll('input');
-  const v = parseFloat(inputs[1] && inputs[1].value);
-  tr.classList.toggle('low-cov', !isNaN(v) && v < 90);
+  tr.classList.toggle('low-cov', isLowCov(inputs[1] && inputs[1].value));
+}
+
+function initLowCovThreshold() {
+  const sel = $('low-cov-threshold');
+  if (!sel) return;
+  const saved = localStorage.getItem('lowCovThreshold');
+  if (saved === '90' || saved === '100') sel.value = saved;
+  sel.addEventListener('change', () => {
+    localStorage.setItem('lowCovThreshold', sel.value);
+    $qa('#gene-tbody tr').forEach(refreshLowCovRow);
+    updateLowCovPanel();
+  });
 }
 
 function addGeneRow(gene='', cov='') {
@@ -1404,14 +1436,15 @@ function updateGeneCount() {
 
 function updateLowCovPanel() {
   const all = collectGenes();
-  const low = all.filter(([g, c]) => { const v = parseFloat(c); return !isNaN(v) && v < 90; });
+  const thr = lowCovThreshold();
+  const low = all.filter(([g, c]) => isLowCov(c));
   const panel = $('low-cov-panel');
   const list = $('low-cov-list');
   if (!all.length) { panel.style.display = 'none'; list.innerHTML = ''; return; }
   if (!low.length) {
     list.innerHTML = '';
     panel.className = 'lcp-ok';
-    panel.querySelector('.lcp-title').textContent = '✓ All genes ≥90% coverage';
+    panel.querySelector('.lcp-title').textContent = `✓ All genes ≥${thr}% coverage`;
     const delBtn = $('del-low-cov-btn');
     if (delBtn) delBtn.style.display = 'none';
     panel.style.display = 'block';
@@ -1419,7 +1452,7 @@ function updateLowCovPanel() {
   }
   panel.className = '';
   panel.querySelector('.lcp-title').textContent =
-    `\u26A0 ${low.length} of ${all.length} gene${all.length===1?'':'s'} with <90% coverage`;
+    `\u26A0 ${low.length} of ${all.length} gene${all.length===1?'':'s'} with <${thr}% coverage`;
   list.innerHTML = low.map(([g, c]) =>
     `<span class="lcp-chip" data-gene="${escHtml(g)}" title="Click to scroll to gene in table">${escHtml(g)} <b>${fmtCov(c)}%</b><button class="lcp-del" title="Delete this gene" onclick="deleteSingleLowCovGene(event,'${escHtml(g)}')">&times;</button></span>`
   ).join('');
@@ -1442,9 +1475,9 @@ function deleteSingleLowCovGene(e, gene) {
 
 function deleteAllLowCovGenes() {
   const rows = [...$qa('#gene-tbody tr')];
-  const low = rows.filter(tr => { const v = parseFloat(tr.querySelectorAll('input')[1]?.value); return !isNaN(v) && v < 90; });
+  const low = rows.filter(tr => isLowCov(tr.querySelectorAll('input')[1]?.value));
   if (!low.length) return;
-  if (!confirm(`Delete ${low.length} gene${low.length===1?'':'s'} with <90% coverage? This cannot be undone.`)) return;
+  if (!confirm(`Delete ${low.length} gene${low.length===1?'':'s'} with <${lowCovThreshold()}% coverage? This cannot be undone.`)) return;
   low.forEach(tr => tr.remove());
   reindexGeneRows();
   updateGeneCount();
@@ -1452,7 +1485,7 @@ function deleteAllLowCovGenes() {
 }
 
 function lowCovCount() {
-  return collectGenes().filter(([g, c]) => { const v = parseFloat(c); return !isNaN(v) && v < 90; }).length;
+  return collectGenes().filter(([g, c]) => isLowCov(c)).length;
 }
 
 function fmtCov(c) {
@@ -1667,7 +1700,7 @@ async function generateFromCoverage() {
       cls = 'warn';
     }
     const nLow = lowCovCount();
-    if (nLow) { msg += ` ${nLow} below 90% coverage.`; cls = 'warn'; }
+    if (nLow) { msg += ` ${nLow} below ${lowCovThreshold()}% coverage.`; cls = 'warn'; }
     status.textContent = msg; status.className = 'status-' + cls;
     schedulePreview();
   } catch(e) {
@@ -2896,6 +2929,7 @@ async function initApp() {
       ...init.templates.filter(t => !t.pathogenic),
       ...init.templates.filter(t => t.pathogenic),
     ];
+  initLowCovThreshold();
     let lastPathogenic = null;
     sorted.forEach(t => {
       // Hidden select — keep for all existing reads
